@@ -1,0 +1,88 @@
+# Histórico de mudanças
+
+## 23/12/2026 — 1.64
+
+- Aviso para deixar o controle físico (PS5, Xbox) desligado, porque ele entra em conflito com o bot. Aparece antes de ativar, nos primeiros 30 segundos depois de ativar e na página do celular.
+
+## 23/12/2026 — 1.63
+
+- Ao abrir, o bot confere se o ViGEmBus (controle virtual) está instalado e mostra a situação no alto do painel.
+- Se faltar, avisa que não consegue jogar sem ele e oferece instalar pela fonte oficial. A instalação só começa se você aceitar.
+
+## 23/12/2026 — 1.61
+
+- A versão agora aparece no formato 1.61, no programa, na página do celular e neste histórico.
+
+## 23/12/2026 — 1.60
+
+- Página do celular e do navegador: a logo do topo não aparece mais esticada.
+
+## 23/12/2026 — 1.59
+
+- As atualizações agora vêm do GitHub. Vale para a abertura do bot, o botão Atualizar bot e a versão mostrada na tela.
+
+## 22/12/2026 — 1.58
+
+- Boxes grátis: o bot espera o aviso vermelho de Contratos aparecer antes de concluir que não há box. Antes olhava uma vez só e podia pular a conta em silêncio.
+- O aviso de jogador bom vale também para os prêmios (conferido com a captura do Rúben Dias, 94). O nome de cada prêmio fica no registro.
+- Primeiro Campo: a imagem do último placar visto fica guardada em `logs`. Ainda não foi visto em uma partida.
+
+## 22/12/2026 — 1.56
+
+- Logo nova: uma bola-robô amarela em fundo azul, no ícone, no programa e no painel do celular.
+- Barra de título própria, nas cores do programa, com botões novos de minimizar e fechar.
+- Conferido com a janela aberta: minimizar, restaurar e fechar funcionam. Arrastar a janela ainda não foi testado.
+
+## 22/12/2026 — 1.55
+
+- Resumo por conta no fim da fila: eventos, GP, moedas, vitórias no Primeiro Campo, boxes, jogadores bons e contratos selecionados para escolher. Vai em uma mensagem só no Telegram, e a lista completa fica em `resumo.txt`.
+- Aviso na hora, com foto, quando a box grátis traz um jogador de nota 90 ou mais ou uma carta especial.
+- A leitura foi conferida com 15 capturas de jogadores reais. Ainda falta ver o aviso e o resumo em uma fila completa.
+
+## 22/12/2026 — 1.54
+
+### Recompensas
+
+- Recolhe tudo da caixa de entrada e das Missões e informa quanto entrou de GP e de moedas.
+- Joga partidas extras de turnê para liberar os prêmios da Central da Campanha.
+- Confirma sozinho o aviso "Fulano entrou no seu time".
+
+### Primeiro Campo
+
+- Modo novo: o bot joga contra a IA, confere as vitórias e recolhe os prêmios. Se o próximo adversário ainda estiver trancado, volta ao menu.
+- Conduz mais a bola, chuta com menos força e não usa carrinho na defesa.
+- Avisa quando há jogador suspenso ou lesionado no plano de jogo.
+
+### Boxes grátis
+
+- Gira as boxes aleatórias pagas com contrato grátis. Não usa moedas, GP, contrato selecionado nem contrato direto.
+- Testado em 22/12: 14 boxes seguidas em uma conta, com saída sozinho dos Contratos.
+
+### Correções
+
+- O cartão "Para iniciantes" não impede mais a entrada em Eventos. Ele é reconhecido pela etiqueta verde e pela borda, sem depender do nome.
+- Avisa quando outra janela prende a tela e traz de volta o jogo que ficou fora do monitor (ainda não vistos em uso real).
+- As 68 capturas de teste mantiveram a classificação esperada.
+
+## 20/12/2026 — 1.48
+
+- Tema Champions Gold no aplicativo e no painel pelo navegador.
+- Estádio animado e transição para a transmissão em mini tela.
+- Os arquivos do bot agora ficam na raiz. Para instalações antigas, veja a seção de atualização em LEIA-ME.md.
+
+## 15/12/2026 — V1 beta
+
+### Painel renovado
+
+A prévia agora mostra um campo ilustrado enquanto não há transmissão. Durante o evento em mini tela, a imagem do jogo ocupa esse espaço. O painel destaca o tempo ativo, separa os contadores e mostra como iniciar a tarefa selecionada. A aba Contas também ganhou o novo acabamento.
+
+Para carregar a nova interface, aguarde o fim da sessão, feche o bot e abra `iniciar.cmd`. A atualização preserva as contas e os registros locais.
+
+A compilação passou e as 19 capturas de teste mantiveram a mesma classificação, inclusive o aviso de partida abandonada.
+
+### Login após interrupção de partida
+
+Ao reabrir o jogo, o bot agora reconhece o aviso “Partida anterior abandonada” pelo título e pela mensagem de derrota. Mesmo quando a leitura de texto não detecta o botão OK, o bot confirma o aviso e continua o login.
+
+O teste no jogo confirmou que o aviso foi fechado e o login terminou. As outras 18 capturas de teste mantiveram a classificação anterior.
+

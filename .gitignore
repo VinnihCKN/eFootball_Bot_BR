@@ -1,0 +1,25 @@
+# Capturas e registros gerados pelo bot
+logs/
+*.log
+teste*.txt
+
+# Executáveis compilados e pacotes (gerados por compilar.cmd)
+*.exe
+*.zip
+*.pdb
+
+# Contas marcadas para o login diário (fica só neste PC)
+contas.txt
+contas-teste.txt
+coletas.txt
+abertura-teste.txt
+eventos.txt
+periodos-teste.txt
+
+versao.txt
+
+# Avisos do Telegram: token do bot (fica só neste PC)
+telegram.txt
+eventos.bak.txt
+nivel.txt
+resumo.txt
