@@ -120,7 +120,7 @@ partial class Hud {
 
  // Contas marcadas ficam salvas em contas.txt (só os identificadores, nenhuma senha).
  // Sem o arquivo, todas as contas que entram sozinhas vêm marcadas.
- static string SelectionFile{get{return Path.Combine(Application.StartupPath,"contas.txt");}}
+ static string SelectionFile{get{return DataFile("contas.txt");}}
  bool selectionLoaded,selectAllNew;
  void LoadSelection(){
   selectionLoaded=true;
@@ -181,7 +181,7 @@ partial class Hud {
     "Resetar eventos",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
   try{
    if(File.Exists(EventFile)){
-    File.Copy(EventFile,Path.Combine(Application.StartupPath,"eventos.bak.txt"),true);
+    File.Copy(EventFile,DataFile("eventos.bak.txt"),true);
     File.Delete(EventFile);
    }
   }catch(Exception ex){MessageBox.Show(this,"Não consegui apagar o eventos.txt.\n"+ex.Message,"Resetar eventos",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}
@@ -201,7 +201,7 @@ partial class Hud {
      if(empty!="")result.Add(new Profile("STEAM",empty,"Sem dados"));
     }catch(Exception ex){
      NoteSteamProblem("erro ao ler as contas: "+ex.GetType().Name+" "+ex.Message);
-     result=new List<Profile>{new Profile("STEAM","Erro ao ler as contas (veja o evento.log)","Indisponível")};
+     result=new List<Profile>{new Profile("STEAM","Erro ao ler as contas (veja logs\\evento.log)","Indisponível")};
     }
     try{result.Add(ReadXboxProfile());}
     catch{result.Add(new Profile("XBOX","Confira o aplicativo Xbox","Não confirmada"));}

@@ -31,7 +31,7 @@ partial class Hud {
  Bitmap stadium;
  double liveStart;
  void StartGold(){
-  var path=System.IO.Path.Combine(Application.StartupPath,"estadio.png");
+  var path=System.IO.Path.Combine(Application.StartupPath,"imagens","estadio.png");
   if(System.IO.File.Exists(path)){
    using(var source=Image.FromFile(path))stadium=new Bitmap(source,preview.Size);
   }

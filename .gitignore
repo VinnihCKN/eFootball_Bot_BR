@@ -19,6 +19,12 @@ periodos-teste.txt
 
 versao.txt
 
+# Arquivos deste PC: contas, coletas, eventos, níveis, Telegram e versão compilada
+dados/
+
+# Versões antigas guardadas
+antigos/
+
 # Avisos do Telegram: token do bot (fica só neste PC)
 telegram.txt
 eventos.bak.txt

@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 partial class Hud {
- // Versão do bot: o compilar.cmd grava versao.txt (nº de commits e commit/data) no momento da compilação.
+ // Versão do bot: o compilar.cmd grava dados\versao.txt (nº de commits e commit/data) no momento da compilação.
  // Na tela o número vira 1.N (60 → 1.60). A checagem de atualização compara commits, não esse número.
  // Depois de abrir, confere no GitHub se há versão mais nova.
  Label versionLabel;
@@ -13,7 +13,7 @@ partial class Hud {
  internal string versionText="Versão desconhecida";
  void BuildVersionLabel(){
   try{
-   var lines=File.ReadAllLines(Path.Combine(Application.StartupPath,"versao.txt"));
+   var lines=File.ReadAllLines(Path.Combine(Application.StartupPath,"dados","versao.txt"));
    var parts=lines.Length>1?lines[1].Split('|'):new string[0];
    if(lines.Length>1&&parts.Length==2){
     versionHash=parts[0].Trim();

@@ -29,9 +29,9 @@ rem Nao mude a posicao da linha "if errorlevel 1" acima: o cmd le este arquivo p
 set DEPOIS=
 for /f %%i in ('git rev-parse HEAD 2^>nul') do set DEPOIS=%%i
 if not exist "eFootball Bot.exe" set ANTES=nova
-rem Recompila tambem se o executavel foi compilado de outro commit (versao.txt, 2a linha antes do "|").
+rem Recompila tambem se o executavel foi compilado de outro commit (dados\versao.txt, 2a linha antes do "|").
 set COMPILADO=
-if exist versao.txt for /f "usebackq skip=1 tokens=1 delims=|" %%i in ("versao.txt") do set COMPILADO=%%i
+if exist dados\versao.txt for /f "usebackq skip=1 tokens=1 delims=|" %%i in ("dados\versao.txt") do set COMPILADO=%%i
 set ATUAL=
 for /f %%i in ('git log -1 --format^=%%h 2^>nul') do set ATUAL=%%i
 if not "%COMPILADO%"=="%ATUAL%" set ANTES=nova

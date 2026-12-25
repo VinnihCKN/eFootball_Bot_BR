@@ -35,7 +35,7 @@ partial class Hud {
 
  // Contas já coletadas no dia do jogo, salvas em coletas.txt ("chave|dia|hora").
  // O dia do jogo vira às 23h: das 23h às 22h59 do dia seguinte é a mesma coleta.
- static string DoneFile{get{return Path.Combine(Application.StartupPath,"coletas.txt");}}
+ static string DoneFile{get{return DataFile("coletas.txt");}}
  static string GameDay(DateTime t){return t.AddHours(1).ToString("yyyy-MM-dd");}
  static Dictionary<string,string> ReadDone(){
   var done=new Dictionary<string,string>();
@@ -71,7 +71,7 @@ partial class Hud {
   }
   return day;
  }
- static string EventFile{get{return Path.Combine(Application.StartupPath,"eventos.txt");}}
+ static string EventFile{get{return DataFile("eventos.txt");}}
  static string PeriodKey(DateTime t){return EventPeriod(t).ToString("yyyy-MM-dd HH");}
  static Dictionary<string,string> ReadEventsDone(){
   var done=new Dictionary<string,string>();

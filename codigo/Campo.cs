@@ -32,7 +32,7 @@ partial class Hud {
  static bool YellowTitle(Bitmap b,string name){
   bool[,] m;
   lock(titles)if(!titles.TryGetValue(name,out m)){
-   using(var t=new Bitmap(System.IO.Path.Combine(System.Windows.Forms.Application.StartupPath,name+".png"))){
+   using(var t=new Bitmap(System.IO.Path.Combine(System.Windows.Forms.Application.StartupPath,"imagens",name+".png"))){
     m=new bool[t.Width,t.Height];for(int y=0;y<t.Height;y++)for(int x=0;x<t.Width;x++)m[x,y]=Yellow(t.GetPixel(x,y));}
    titles[name]=m;
   }

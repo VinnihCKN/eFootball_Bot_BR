@@ -4,11 +4,11 @@ Para instruções detalhadas, veja `LEIA-ME.txt`.
 
 ## Atualização de instalações antigas
 
-Com o bot fechado, copie os arquivos locais de contas, coletas, eventos, nível, Telegram e registros da antiga pasta `V1` para a raiz, sem substituir dados existentes. Abra `iniciar.cmd` na raiz e ajuste os atalhos.
+Com o bot fechado, copie os arquivos locais de contas, coletas, eventos, nível e Telegram da antiga pasta `V1` para a pasta `dados`, sem substituir dados existentes. Abra `iniciar.cmd` na raiz e ajuste os atalhos.
 
 ## Painel do bot
 
-![Painel do bot com prévia do campo, contadores e controles](hud.png)
+![Painel do bot com prévia do campo, contadores e controles](prints/hud.png)
 
 A etapa atual indica como começar. Para o login diário, feche o jogo e selecione as contas. Para executar apenas o evento semanal, abra o jogo em janela de 1280 × 720. A transmissão aparece durante o evento em mini tela.
 
@@ -24,4 +24,4 @@ A etapa atual indica como começar. Para o login diário, feche o jogo e selecio
 ## Atualizar
 
 Ao abrir o executável ou iniciar.cmd, o bot consulta o GitHub e aplica novas versões automaticamente. Sem conexão ou sem acesso, abre a cópia local. O botão Atualizar bot permite verificar de novo.
-Contas marcadas e checks (`contas.txt`, `coletas.txt`, `eventos.txt`) ficam só no PC e não são apagados.
+Contas marcadas e checks (`contas.txt`, `coletas.txt`, `eventos.txt`) ficam na pasta `dados`, só no PC, e não são apagados.

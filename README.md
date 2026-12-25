@@ -169,7 +169,7 @@ No celular:
 O bot avisa sobre partidas, com foto do resultado, eventos concluídos, prêmios, jogadores bons, erros e o resumo da fila.
 
 1. Crie um bot com o `@BotFather` no Telegram e copie o token.
-2. Crie o arquivo `telegram.txt` na pasta do programa, com o token na primeira linha.
+2. Crie o arquivo `telegram.txt` dentro da pasta `dados`, com o token na primeira linha.
 3. Mande `/start` para o seu bot no Telegram.
 4. Teste com `"eFootball Bot.exe" telegram`.
 
@@ -233,9 +233,21 @@ Durante a coleta, deixe o PC livre: o jogo precisa ficar na frente. Durante os e
 
 O `compilar.cmd` compila sem procurar atualizações. No fim, ele testa se o bot ainda reconhece as telas da pasta `testes`.
 
+## O que há na pasta
+
+| Item | Para que serve |
+|---|---|
+| `eFootball Bot.exe` | O bot. Aparece depois da primeira compilação |
+| `iniciar.cmd` | Procura atualização, compila se precisar e abre o bot |
+| `compilar.cmd` | Só compila |
+| `dados` | Contas marcadas, coletas, eventos, níveis e Telegram deste PC |
+| `logs` | Registro e capturas de tela |
+| `imagens`, `codigo`, `bibliotecas` | O que o bot precisa para compilar e funcionar |
+| `testes`, `docs` | Teste das telas, histórico de mudanças e textos de ajuda |
+
 ## Arquivos que ficam só no seu PC
 
-Estes arquivos não vão para o repositório:
+Estes arquivos não vão para o repositório. Todos ficam na pasta `dados`, menos os registros, que ficam em `logs`:
 
 | Arquivo | O que guarda |
 |---|---|
@@ -245,15 +257,17 @@ Estes arquivos não vão para o repositório:
 | `nivel.txt` | Níveis escolhidos para turnê e desafio |
 | `telegram.txt` | Token do seu bot no Telegram |
 | `resumo.txt` | Resumo da última fila |
-| `evento.log` e `logs/` | Registro e capturas de tela |
+| `logs/` | Registro e capturas de tela |
 
 ## Como funciona por dentro
 
 O ciclo é sempre o mesmo: **capturar** a janela do jogo, **reconhecer** a tela, **decidir** o próximo botão e **apertar**.
 
-- O reconhecimento compara partes da tela com os recortes `.png` da pasta principal. Quando isso não basta, usa o OCR do Windows.
+- O reconhecimento compara partes da tela com os recortes `.png` da pasta `imagens`. Quando isso não basta, usa o OCR do Windows.
 - Os comandos saem pelo teclado ou por um controle de Xbox virtual, usado na mini tela, no pênalti, nos prêmios, no Primeiro Campo e nas boxes.
 - Nos eventos, o bot exige duas leituras iguais seguidas antes de apertar um botão.
+
+Os arquivos `.cs` ficam na pasta `codigo`:
 
 | Arquivos | Parte do bot |
 |---|---|
@@ -269,10 +283,11 @@ O ciclo é sempre o mesmo: **capturar** a janela do jogo, **reconhecer** a tela,
 | `Fundo.cs`, `Frente.cs` | Mini tela, controle virtual e janela do jogo |
 | `Controle.cs` | Verificação e instalação do ViGEmBus |
 | `Remoto.cs`, `Telegram.cs`, `Resumo.cs` | Página do navegador, avisos e resumo |
+| `Pastas.cs` | Início do programa e lugar de cada arquivo |
 | `Atualizar.cs`, `Versao.cs`, `iniciar.cmd`, `compilar.cmd` | Atualização, versão e compilação |
 | `Teste.cs`, `testes/` | Teste automático do reconhecimento de telas |
 
-`Nefarius.ViGEm.Client.dll` é a biblioteca de terceiros que conversa com o controle virtual.
+`Nefarius.ViGEm.Client.dll`, na pasta `bibliotecas`, é a biblioteca de terceiros que conversa com o controle virtual.
 
 ## Limites conhecidos
 
@@ -280,6 +295,6 @@ O ciclo é sempre o mesmo: **capturar** a janela do jogo, **reconhecer** a tela,
 - Uma atualização do jogo pode mudar uma tela e fazer o bot parar nela até receber um recorte novo.
 - No Primeiro Campo, o jeito de jogar do bot ainda está sendo ajustado, e ele pode não vencer.
 
-O que mudou em cada versão está no [histórico de mudanças](CHANGELOG.md).
+O que mudou em cada versão está no [histórico de mudanças](docs/CHANGELOG.md).
 
 As imagens do jogo pertencem à Konami e aos seus licenciantes.

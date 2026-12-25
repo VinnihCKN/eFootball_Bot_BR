@@ -8,4 +8,4 @@ Fluxo beta para desafios de vitória com nível Profissional. A pausa suspende r
 Acompanhe o uso. A sequência completa ainda não foi validada de ponta a ponta. Eventos de bônus, Torneio e telas desconhecidas exigem intervenção. Não use em PvP. A automação pode contrariar as regras do jogo.
 "Desligar o PC ao concluir tudo" (abre desmarcado): quando a fila de contas ou a lista de eventos termina, mostra 60 s com Cancelar e depois força o desligamento. Desativar a fila não desliga. Também dá para marcar ou desmarcar pela página do celular.
 Ao abrir o executável ou iniciar.cmd, o bot consulta o GitHub e aplica novas versões automaticamente. Sem conexão ou sem acesso, abre a cópia local. O botão Atualizar bot permite verificar de novo.
-Arquivos C# separados por etapa. Feche o aplicativo para recompilar com compilar.cmd. Os PNG são referências locais. Não publique recortes do jogo sem verificar autorização.
+Arquivos C# separados por etapa, na pasta codigo. Feche o aplicativo para recompilar com compilar.cmd. Os PNG da pasta imagens são referências locais. Não publique recortes do jogo sem verificar autorização.

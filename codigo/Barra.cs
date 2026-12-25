@@ -14,7 +14,7 @@ partial class Hud {
  Panel bar;static Image logo;
  static Image Logo(){
   if(logo!=null)return logo;
-  var path=Path.Combine(Application.StartupPath,"logo.png");
+  var path=Path.Combine(Application.StartupPath,"imagens","logo.png");
   try{if(File.Exists(path))using(var s=Image.FromFile(path))logo=new Bitmap(s);}catch{}
   if(logo==null)using(var i=Icon.ExtractAssociatedIcon(Application.ExecutablePath))logo=i.ToBitmap();
   return logo;

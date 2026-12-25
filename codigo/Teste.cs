@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 // Teste automático das telas: "eFootball Bot.exe" test
 // Passa cada captura da pasta testes\ pelo reconhecimento e compara com testes\esperado.txt
-// ("arquivo|evento|diário|login"). Roda sozinho no fim do compilar.cmd; o resultado fica em teste.txt.
+// ("arquivo|evento|diário|login"). Roda sozinho no fim do compilar.cmd; o resultado fica em logs\teste.txt.
 // Captura nova ou mudança proposital: "eFootball Bot.exe" test gravar  (confira o esperado.txt antes de commitar).
 partial class Hud {
  const string NoOcr="?";   // sem OCR neste PC: a parte do login não é comparada
@@ -29,7 +29,7 @@ partial class Hud {
  }
  // 0 = tudo igual; 1 = alguma tela mudou; 2 = o teste não rodou.
  static int TestScreens(bool record){
-  var report=Path.Combine(Application.StartupPath,"teste.txt");
+  var report=LogFile("teste.txt");
   try{
    var dir=Path.Combine(Application.StartupPath,"testes");
    var list=Path.Combine(dir,"esperado.txt");
@@ -48,7 +48,7 @@ partial class Hud {
    foreach(var g in got)if(!want.ContainsKey(g.Key))notes.Add("NOVA (sem resultado esperado)  "+g.Key+"   "+g.Value);
    string sum=(want.Count-bad.Count)+" de "+want.Count+" telas certas";
    File.WriteAllLines(report,new[]{sum}.Concat(bad).Concat(notes));
-   if(bad.Count>0)Log("TESTE das telas: "+sum+" • veja teste.txt");
+   if(bad.Count>0)Log("TESTE das telas: "+sum+" • veja logs\\teste.txt");
    return bad.Count>0?1:0;
   }catch(Exception ex){
    try{File.WriteAllText(report,"O teste não rodou: "+ex.Message);}catch{}

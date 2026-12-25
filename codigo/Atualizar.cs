@@ -32,10 +32,10 @@ partial class Hud {
    return new[]{p.ExitCode.ToString(),outTask.Result.Trim(),errTask.Result.Trim()};
   }
  }
- // Commit gravado no versao.txt pelo compilar.cmd (2ª linha, antes do "|"); vazio se não houver.
+ // Commit gravado no dados\versao.txt pelo compilar.cmd (2ª linha, antes do "|"); vazio se não houver.
  static string CompiledHash(){
   try{
-   var lines=File.ReadAllLines(Path.Combine(Application.StartupPath,"versao.txt"));
+   var lines=File.ReadAllLines(Path.Combine(Application.StartupPath,"dados","versao.txt"));
    return lines.Length>1?lines[1].Split('|')[0].Trim():"";
   }catch{return "";}
  }

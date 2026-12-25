@@ -34,8 +34,8 @@ partial class Hud : Form {
   using(var g=Graphics.FromImage(b)) g.CopyFromScreen(r.Location,Point.Empty,r.Size);
   return b;
  }
- static Bitmap title=new Bitmap(Path.Combine(Application.StartupPath,"titulo.png"));
- static Bitmap prompt=new Bitmap(Path.Combine(Application.StartupPath,"aviso.png"));
+ static Bitmap title=new Bitmap(Path.Combine(Application.StartupPath,"imagens","titulo.png"));
+ static Bitmap prompt=new Bitmap(Path.Combine(Application.StartupPath,"imagens","aviso.png"));
  // Correlação do canal verde entre a referência e o quadro em (x,y), amostrando a cada 2 px.
  // Os pixels são copiados uma vez para a memória (GetPixel é muito lento): mesmo resultado, ~50× mais rápido.
  static double Match(Bitmap frame,Bitmap model,int x,int y){
@@ -72,7 +72,7 @@ partial class Hud : Form {
   }finally{b.UnlockBits(d);}
   return g;
  }
- static Bitmap Ref(string name){return new Bitmap(Path.Combine(Application.StartupPath,name+".png"));}
+ static Bitmap Ref(string name){return new Bitmap(Path.Combine(Application.StartupPath,"imagens",name+".png"));}
  [DllImport("user32")]static extern bool SetForegroundWindow(IntPtr h);
  Label info,stage,status,clock; Button run; Timer timer=new Timer(),ui=new Timer();IntPtr target;
  string last;int hits;

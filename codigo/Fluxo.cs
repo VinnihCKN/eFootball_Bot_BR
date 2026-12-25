@@ -54,9 +54,9 @@ partial class Hud {
  static int logWrites;
  static void Log(string msg){
   try{
-   var path=Path.Combine(Application.StartupPath,"evento.log");
+   var path=LogFile("evento.log");
    if(++logWrites%100==1&&File.Exists(path)&&new FileInfo(path).Length>LogMax){
-    var old=Path.Combine(Application.StartupPath,"evento.old.log");
+    var old=LogFile("evento.old.log");
     if(File.Exists(old))File.Delete(old);
     File.Move(path,old);
    }
@@ -485,15 +485,15 @@ partial class Hud {
   if(k=="coverD")return "Evento de desafio";
   return "Eventos semanais";
  }
- [STAThread]static int Main(string[] args){
+ internal static int Run(string[] args){
   SetProcessDPIAware();Application.EnableVisualStyles();
   if(args.Length>=8&&args[0]=="guard")return Guard(args);
   if(args.Length>0&&args[0]=="telegram"){   // teste: manda uma mensagem e mostra se deu certo
    string err=null;
-   try{if(TelegramConfig()==null)err="Crie o telegram.txt com o token do seu bot na 1ª linha.";
+   try{if(TelegramConfig()==null)err="Crie o telegram.txt na pasta dados, com o token do seu bot na 1ª linha.";
     else Notify("✅ Teste do eFootball Bot: avisos do Telegram funcionando.").Wait();}
    catch(Exception ex){err=ex.Message;}
-   MessageBox.Show(err??"Mensagem enviada. Se não chegou, veja \"TELEGRAM falha\" no evento.log.","Telegram");
+   MessageBox.Show(err??"Mensagem enviada. Se não chegou, veja \"TELEGRAM falha\" em logs\\evento.log.","Telegram");
    return 0;
   }
   if(args.Length>1&&args[0]=="abertura"){   // diagnóstico: classifica capturas da abertura/login em abertura-teste.txt
@@ -509,7 +509,7 @@ partial class Hud {
      lines.Add(Path.GetFileName(f)+" = "+(c[0]==""?(words<=3?"(pular abertura)":"(espera: texto)"):c[0])+"   | "+c[1].Replace("\n"," ").Substring(0,Math.Min(70,c[1].Length))+(d==""?"":"   [diário: "+d+"]"));
     }
    }
-   File.WriteAllLines(Path.Combine(Application.StartupPath,"abertura-teste.txt"),lines);
+   File.WriteAllLines(LogFile("abertura-teste.txt"),lines);
    return 0;
   }
   if(args.Length>0&&args[0]=="periodos"){   // diagnóstico: viradas dos eventos semanais e do login diário
@@ -518,12 +518,12 @@ partial class Hud {
     var t=DateTime.Parse(s);
     lines.Add(s+" -> eventos desde "+EventPeriod(t).ToString("ddd dd/MM HH:mm")+" | dia do login "+GameDay(t));
    }
-   File.WriteAllLines(Path.Combine(Application.StartupPath,"periodos-teste.txt"),lines);
+   File.WriteAllLines(LogFile("periodos-teste.txt"),lines);
    return 0;
   }
   if(args.Length>0&&args[0]=="contas"){   // diagnóstico: lista as contas detectadas em contas-teste.txt
    var rows=ReadSteamProfiles();rows.Add(ReadXboxProfile());
-   File.WriteAllLines(Path.Combine(Application.StartupPath,"contas-teste.txt"),
+   File.WriteAllLines(LogFile("contas-teste.txt"),
     System.Linq.Enumerable.Select(rows,p=>p.Platform+" | "+p.Name+" | "+p.State+" | "+(p.Key==null?"não selecionável":"automática")+(DoneSummary(p.Key)!=null?" | "+DoneSummary(p.Key).Replace("\n"," | "):"")));
    return 0;
   }

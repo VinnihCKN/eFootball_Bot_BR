@@ -11,12 +11,12 @@ using System.Windows.Forms;
 
 // Avisos no Telegram: partida concluída (com placar e foto do "Fim de jogo"), evento concluído,
 // todos os eventos da conta feitos, conexão perdida, erro na conta e fim da fila.
-// Configuração em telegram.txt (só neste PC, fora do Git):
+// Configuração em dados\telegram.txt (só neste PC, fora do Git):
 //   linha 1: token do seu bot (crie com o @BotFather no Telegram)
 //   linha 2: chat id (opcional: mande /start para o seu bot e ele é preenchido sozinho no primeiro aviso)
 // Teste: "eFootball Bot.exe" telegram
 partial class Hud {
- static string TelegramFile{get{return Path.Combine(Application.StartupPath,"telegram.txt");}}
+ static string TelegramFile{get{return DataFile("telegram.txt");}}
  static readonly object telegramLock=new object();
  string notifyAccount="";   // conta em jogo na fila de login (vazio no modo manual)
  string playingKey;         // chave dessa conta, para destacar no painel do navegador

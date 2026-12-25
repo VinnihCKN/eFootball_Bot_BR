@@ -1,5 +1,10 @@
 # Histórico de mudanças
 
+## 25/12/2026 — 1.78
+
+- Pasta do bot organizada: na principal ficam só o `eFootball Bot.exe`, o `compilar.cmd`, o `iniciar.cmd` e o `README.md`. O resto foi para `codigo`, `imagens`, `bibliotecas`, `dados`, `logs`, `docs` e `testes`.
+- Os arquivos deste PC (contas, coletas, eventos, níveis e Telegram) vão sozinhos para a pasta `dados`, e o registro vai para `logs`. Nada é apagado.
+
 ## 24/12/2026 — 1.77
 
 - Conta Xbox: depois de fechar o jogo para ativar o Modo janela, o Windows às vezes avisa "Este jogo já está em execução". O bot fecha esse aviso e tenta de novo, em vez de desistir da conta.

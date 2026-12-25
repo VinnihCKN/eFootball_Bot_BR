@@ -2,7 +2,7 @@ using System;using System.Drawing;using System.IO;using System.Windows.Forms;usi
 partial class Hud {
  static System.Collections.Generic.Dictionary<string,Bitmap> cache=new System.Collections.Generic.Dictionary<string,Bitmap>();
  static Bitmap Piece(string key){
-  if(!cache.ContainsKey(key))cache[key]=new Bitmap(Path.Combine(Application.StartupPath,"pos"+key+".png"));
+  if(!cache.ContainsKey(key))cache[key]=new Bitmap(Path.Combine(Application.StartupPath,"imagens","pos"+key+".png"));
   return cache[key];
  }
  static bool Check(Bitmap b,int id,int x,int y,int u,int v){

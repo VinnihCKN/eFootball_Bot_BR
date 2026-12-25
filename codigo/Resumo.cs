@@ -18,7 +18,7 @@ partial class Hud {
  }
  readonly List<Report> reports=new List<Report>();
  Report report=new Report();   // conta em jogo
- static string ResumoFile{get{return Path.Combine(Application.StartupPath,"resumo.txt");}}
+ static string ResumoFile{get{return DataFile("resumo.txt");}}
 
  void StartReport(string name){report=new Report{Name=name};reports.Add(report);}
  // Soma o texto " • +65.100 GP • +20 moedas" de cada coleta.

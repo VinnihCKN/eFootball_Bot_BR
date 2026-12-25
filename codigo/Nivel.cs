@@ -41,7 +41,7 @@ partial class Hud {
  }
  void ThemeReset(){themeRow=2;themeChallenge="";themePlaying=themeOver=false;SaveTheme();}
  // tema.txt: conta|nível|data. Assim o nível já rebaixado continua valendo se o bot for reaberto no meio do evento.
- static string ThemeFile{get{return Path.Combine(Application.StartupPath,"tema.txt");}}
+ static string ThemeFile{get{return DataFile("tema.txt");}}
  void SaveTheme(){
   try{
    if(themeRow==2)File.Delete(ThemeFile);
@@ -63,7 +63,7 @@ partial class Hud {
  void ThemeMatchEnded(){if(themePlaying){themePlaying=false;themeOver=true;}}
  bool levelPicked;   // nesta visita à Config. do evento o nível já foi escolhido na lista
  ComboBox levelBox;
- static string LevelFile{get{return Path.Combine(Application.StartupPath,"nivel.txt");}}
+ static string LevelFile{get{return DataFile("nivel.txt");}}
  // nivel.txt: linha 1 = nível da turnê (0–6), linha 2 = nível dos desafios (0–5).
  static string LevelLine(int i){try{if(File.Exists(LevelFile)){var l=File.ReadAllLines(LevelFile);if(l.Length>i)return l[i].Trim();}}catch{}return "";}
  static int LoadEventLevel(){int n;return int.TryParse(LevelLine(0),out n)&&n>=0&&n<=6?n:6;}

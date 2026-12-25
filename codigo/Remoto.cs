@@ -111,12 +111,12 @@ partial class Hud {
   var args=ParseQuery(query);
   if(method=="GET"&&path=="/"){Reply(s,"200 OK","text/html; charset=utf-8",RemotePage());return;}
   if(method=="GET"&&path=="/logo.png"){
-   var icon=Path.Combine(Application.StartupPath,"logo.png");
+   var icon=Path.Combine(Application.StartupPath,"imagens","logo.png");
    if(File.Exists(icon))Reply(s,"200 OK","image/png",File.ReadAllBytes(icon));else Reply(s,"404 Not Found","text/plain; charset=utf-8","");
    return;
   }
   if(method=="GET"&&path=="/estadio.png"){
-   var file=Path.Combine(Application.StartupPath,"estadio.png");
+   var file=Path.Combine(Application.StartupPath,"imagens","estadio.png");
    if(File.Exists(file))Reply(s,"200 OK","image/png",File.ReadAllBytes(file),"Cache-Control: private, max-age=86400\r\n");
    else Reply(s,"404 Not Found","text/plain","");
    return;
@@ -195,7 +195,7 @@ partial class Hud {
  }
  static IEnumerable<string> LastLogLines(int n){
   try{
-   var path=Path.Combine(Application.StartupPath,"evento.log");
+   var path=LogFile("evento.log");
    using(var fs=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)){
     long start=Math.Max(0,fs.Length-6000);fs.Seek(start,SeekOrigin.Begin);
     var text=new StreamReader(fs,Encoding.UTF8).ReadToEnd();
