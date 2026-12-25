@@ -2,9 +2,9 @@
 cd /d "%~dp0"
 set FW=%windir%\Microsoft.NET\Framework64\v4.0.30319
 rem versao.txt: numero da versao e commit/data desta compilacao (aparece na HUD e no celular)
-rem O numero e a quantidade de commits mais 64, porque este repositorio comecou na versao 1.65.
+rem O numero e a quantidade de commits mais 75, para seguir a numeracao das versoes (1.77 no 2o commit).
 set N=
-for /f %%i in ('git rev-list --count HEAD 2^>nul') do set /a N=%%i+64
+for /f %%i in ('git rev-list --count HEAD 2^>nul') do set /a N=%%i+75
 type nul > versao.txt
 if defined N >versao.txt echo %N%
 git log -1 --format="%%h|%%cd" --date=format:"%%d/%%m/%%Y %%H:%%M" >> versao.txt 2>nul

@@ -49,14 +49,22 @@ partial class Hud {
   var menu=ReadMenu(b);
   return menu=="tab0"||menu=="banner"||menu=="goal"||menu.StartsWith("tile")?"home":"";
  }
+ static void OpenXboxGame(){
+  using(Process.Start("explorer.exe",@"shell:AppsFolder\KonamiDigitalEntertainmen.PES2022_168atcksx2mfc!Game")){}
+ }
  static async Task<Process> LaunchBonusGame(bool xbox,CancellationToken token){
   string name=xbox?"PesConsole-Shipping_console_wgd_Master":"eFootball";
   if(xbox){
-   using(var launcher=Process.Start("explorer.exe",@"shell:AppsFolder\KonamiDigitalEntertainmen.PES2022_168atcksx2mfc!Game")){}
+   OpenXboxGame();
   }else using(var launcher=Process.Start(new ProcessStartInfo("steam://rungameid/1665460"){UseShellExecute=true})){}
-  IntPtr candidate=IntPtr.Zero;int matches=0;
+  IntPtr candidate=IntPtr.Zero;int matches=0,refused=0;
   for(int n=0;n<150;n++){
    await Task.Delay(1000,token);
+   if(xbox&&await Task.Run(()=>XboxRefused())&&refused++<4){
+    Log("BONUS Xbox: o jogo ainda consta como aberto, tentando abrir de novo ("+refused+"/4)");
+    await Task.Delay(8000,token);
+    OpenXboxGame();
+   }
    foreach(var proc in Process.GetProcessesByName(name)){
     try{
      IntPtr current=proc.MainWindowHandle;
@@ -329,7 +337,7 @@ partial class Hud {
  static bool EventScreen(string k){
   if(k=="")return false;
   foreach(var p in new[]{"field","map","pause","interval","post","reward","campaign","tourPlan","tourEarned","tourHub","tcfg","tlist",
-   "auto","flex","ready","setup","level","professional","allDone","nextChallenge","challenge","cover","events","tournament","beginner","centralInfo","organize","foot","ai"})
+   "auto","flex","ready","setup","level","professional","allDone","nextChallenge","challenge","cover","events","tournament","beginner","centralInfo","organize","foot","ai","team","theme","pick","mlist"})
    if(k.StartsWith(p))return true;
   return false;
  }

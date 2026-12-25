@@ -108,6 +108,8 @@ O evento termina quando o prêmio principal já foi obtido e o próximo prêmio 
 
 É uma lista de desafios de vitória. O bot abre o primeiro pendente, escolhe o nível e joga até todos terem ✓. O nível padrão é **Profissional** e só pode ser trocado pelo painel do navegador.
 
+No desafio temático só existem Normal, Craque e Lenda. O bot começa em Lenda e desce um nível a cada partida sem vitória.
+
 > Falta um print desta tela.
 
 ### Partidas extras da campanha

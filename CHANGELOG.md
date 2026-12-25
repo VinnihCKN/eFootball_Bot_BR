@@ -1,5 +1,58 @@
 # Histórico de mudanças
 
+## 24/12/2026 — 1.77
+
+- Conta Xbox: depois de fechar o jogo para ativar o Modo janela, o Windows às vezes avisa "Este jogo já está em execução". O bot fecha esse aviso e tenta de novo, em vez de desistir da conta.
+
+## 24/12/2026 — 1.76
+
+- Desafio temático: quando o nível certo já está marcado na lista, o bot volta em vez de insistir no botão de confirmar.
+- O nível já rebaixado fica guardado por conta: se o bot for reaberto no meio do evento, continua nele em vez de voltar para Lenda.
+
+## 24/12/2026 — 1.75
+
+- Desafio temático: depois da derrota, sai do painel do evento e volta à lista para jogar o desafio de novo no nível mais baixo.
+
+## 24/12/2026 — 1.74
+
+- Desafio temático: reconhece o aviso "Falha ao concluir o desafio", que aparece depois de uma derrota (inclusive nos pênaltis). O bot confirma e joga de novo um nível abaixo, mesmo se tiver sido religado no meio da partida.
+
+## 24/12/2026 — 1.73
+
+- Reconhece o ✓ de evento concluído também em cartão com moldura (ex.: natalina). Antes o bot parava na lista e não chegava a recolher os prêmios nem a girar as boxes grátis.
+- Tela desconhecida com o botão Voltar não é mais confundida com a pausa: o bot registra a captura e reinicia o jogo depois de 3 minutos, em vez de esperar calado.
+
+## 24/12/2026 — 1.72
+
+- Desafio temático: confirma os avisos de adversário e de jogadores emprestados, confere os controles automáticos e troca o nível pela Config. do evento.
+
+## 24/12/2026 — 1.71
+
+- Desafio temático: confirma o aviso "Selecionar Lenda?" (ou Craque, ou Normal) antes da partida.
+
+## 24/12/2026 — 1.70
+
+- Desafio temático: o bot começa em Lenda, que dá o prêmio maior. Se a partida terminar sem vitória, desce para Craque e depois para Normal, até concluir o evento. Só vale para esse tipo de evento.
+- O evento temático não é mais pulado.
+
+## 24/12/2026 — 1.69
+
+- Depois da partida, o bot confirma o aviso "Prêmio da promoção" da campanha de fim de ano e segue para a próxima.
+
+## 24/12/2026 — 1.68
+
+- Evento de desafio temático: o bot escolhe o clube em destaque e reconhece a lista de três níveis (Normal, Craque e Lenda).
+- Só um dos níveis dá prêmio. Enquanto o nível não for escolhido, o bot pula esse evento, joga os outros e não marca a semana como feita.
+
+## 24/12/2026 — 1.67
+
+- Capa do evento: o bot acha os botões Entrar e Detalhes mesmo quando ficam mais acima ou mais abaixo, como no evento de desafio temático novo.
+
+## 24/12/2026 — 1.66
+
+- Depois da atualização do jogo, o cartão Eventos passou a ser o primeiro da tela Partida e o bot ficava parado ali. Agora ele reconhece o cartão nessa posição.
+- O reconhecimento olha a palavra "Eventos" e a borda do foco, não a imagem da capa, que muda toda semana.
+
 ## 23/12/2026 — 1.64
 
 - Aviso para deixar o controle físico (PS5, Xbox) desligado, porque ele entra em conflito com o bot. Aparece antes de ativar, nos primeiros 30 segundos depois de ativar e na página do celular.

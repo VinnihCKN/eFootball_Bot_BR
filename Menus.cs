@@ -43,6 +43,17 @@ partial class Hud {
   for(int y=165;y<500;y+=4){var c=b.GetPixel(x,y);if(c.R+c.G+c.B>60)lit++;}
   return lit<6;
  }
+ // Círculo verde vivo com o ✓ branco dentro, sem olhar o que está em volta.
+ static bool TickColor(Bitmap b,int x,int y){
+  int all=0,green=0,white=0;
+  for(int j=2;j<30;j++)for(int i=2;i<30;i++){
+   if((i-16)*(i-16)+(j-16)*(j-16)>144)continue;
+   all++;var c=b.GetPixel(x+i,y+j);
+   if(c.G>170&&c.R<90&&c.B<130&&c.B>50)green++;
+   else if(c.R>200&&c.G>215&&c.B>200)white++;
+  }
+  return green>all*.55&&white>all*.12&&green+white>all*.8;
+ }
  static string Cards(Bitmap b){
   if(b.GetPixel(700,55).R!=40)return "";
   if(Match(b,aiTop,384,36)>.94)return "aiTop";
@@ -52,6 +63,7 @@ partial class Hud {
    if(b.GetPixel(x-130,583).R<245||b.GetPixel(x+130,583).R<245)continue;
    if(Math.Max(Match(b,enter,x-46,568),Match(b,resume,x-57,568))<.85)continue;
    double score=Match(b,check,x+160,117);
+   if(TickColor(b,x+160,117))score=1;   // cartão com moldura (ex.: natalina) atrapalha a comparação da imagem
    if(double.IsNaN(score)||score>.40&&score<.82)return "";
    cardThumb=CardThumb(b,x);
    return "ai"+i+(score>=.82?"Y":"N")+(i==0&&Edge(b,20)?"L":i==2&&Edge(b,1260)?"R":"-");

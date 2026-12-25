@@ -91,12 +91,12 @@ partial class Hud {
    for(int i=SnapMax;i<shots.Count;i++)try{shots[i].Delete();}catch{}
   }catch{}
  }
- // Capa do evento: layout de desafio (dy=0) ou de turnê, deslocado ~31 px para cima. Tolera ±2 px.
+ // Capa do evento: Entrar em foco com Detalhes logo abaixo. A altura do par muda com o texto e os prêmios
+ // (turnê ~31 px acima do desafio, desafio temático ~25 px abaixo), então procura numa faixa.
  static bool Cover(Bitmap b){
-  foreach(int dy in new[]{0,-31})
-   for(int e=-2;e<=2;e++)
-    if(COVER(b,0,dy+e))
-     for(int f=-2;f<=2;f++)if(DETAILS(b,0,dy+f))return true;
+  for(int dy=-45;dy<=60;dy++)
+   if(COVER(b,0,dy))
+    for(int f=-3;f<=3;f++)if(DETAILS(b,0,dy+f))return true;
   return false;
  }
  // Procura a referência perto de (x,y), tolerando r px de deslocamento.
@@ -140,7 +140,7 @@ partial class Hud {
  // Tipo da capa: T = Evento de turnê, D = Evento de desafio, vazio = não identificado.
  static string CoverKind(Bitmap b){
   if(Near(b,"tourLabel",70,30,.90,3))return "T";
-  if(Near(b,"challengeLabel",70,30,.90,3))return "D";
+  if(Near(b,"challengeLabel",70,30,.90,3,true))return "D";
   return "";
  }
  // Painel do evento de turnê: botão À partida + Pontos por vitória. L = nível Lenda visível.
@@ -159,6 +159,50 @@ partial class Hud {
  // Aviso "Conexão com eFootball™ perdida" (ex.: C_ZNWI_0002): o título cinza no meio da tela.
  static bool LostConnection(Bitmap b){return b.Size==new Size(1280,720)&&Near(b,"conexaoPerdida",356,254,.90,8);}
  internal bool connectionLost;   // o evento parou por queda de conexão: a fila reinicia o jogo
+ // Primeiro cartão da tela Partida em foco: linha clara, que pisca, em volta dele.
+ static bool FirstCardFocus(Bitmap b){
+  int edge=0;
+  for(int x=108;x<398;x+=6)if(b.GetPixel(x,121).R-b.GetPixel(x,117).R>35)edge++;
+  return edge>38;
+ }
+ // Desafio temático: aviso para escolher o clube, lista de clubes e confirmação (Entrar ou Cancelar em foco).
+ static bool BlueButton(Bitmap b,int y){var c=b.GetPixel(480,y);return c.R<60&&c.G>100&&c.B>200;}
+ // "À partida" apagado: letras cinza-claras em vez de pretas.
+ static bool PlayOff(Bitmap b){
+  if(!White(b,250,150))return false;
+  for(int y=166;y<188;y++)for(int x=128;x<204;x++)if(b.GetPixel(x,y).R<110)return false;
+  return true;
+ }
+ static string TeamScreen(Bitmap b){
+  if(Near(b,"timeAviso",350,268,.90,6))return "teamNotice";
+  if(Near(b,"desafioFalhou",400,388,.90,6)&&BlueButton(b,549))return "teamFail";   // "Falha ao concluir o desafio N" → OK
+  if(Near(b,"painelFalhou",506,146,.90,4)&&PlayOff(b))return "teamLost";   // painel depois da derrota, com À partida apagado → Voltar
+  if(Near(b,"timeLista",862,210,.90,4))return "teamList";
+  if(Near(b,"timeAdversario",382,388,.90,6)&&BlueButton(b,549))return "teamFoe";
+  if(Near(b,"timeEmprestimo",434,362,.90,6)&&BlueButton(b,577))return "teamLoan";
+  // Lista de níveis aberta pela Config. do evento: Normal, Craque e Lenda.
+  if(Near(b,"temaNiveis",694,60,.90,4)){
+   int on=-1,white=0;
+   for(int i=0;i<3;i++)if(White(b,1000,156+48*i)){on=i;white++;}
+   // V = o nível em foco já é o escolhido (✓ azul): confirmar de novo não faz nada, é só voltar.
+   int blue=0;
+   if(on>=0)for(int y=148+48*on;y<166+48*on;y++)for(int x=706;x<734;x++){var c=b.GetPixel(x,y);if(c.R<90&&c.B>200)blue++;}
+   return white==1&&b.GetPixel(1000,300).R<60?"mlist"+on+(blue>20?"V":""):"";
+  }
+  // Painel do evento com À partida em foco. A condição fica no mesmo lugar em qualquer clube.
+  if(CONFIG(b)&&Near(b,"temaCondicao",470,148,.88,4)&&White(b,250,150))return "themeHub";
+  // "Selecionar Lenda?": o jogo avisa que os prêmios dos outros níveis ficam de fora.
+  if(Near(b,"nivelConfirma",418,308,.90,6)){
+   if(BlueButton(b,394))return "pickEnter";
+   return BlueButton(b,466)?"pickCancel":"";
+  }
+  for(int dy=0;dy<=40;dy+=8)   // nome de clube comprido ocupa duas linhas e desce o texto
+   if(Near(b,"timeConfirma",348,298+dy,.88,4)){
+    for(int y=380;y<=490;y+=5){var c=b.GetPixel(480,y);if(c.R<60&&c.G>100&&c.B>200)return y<440+dy?"teamEnter":"teamCancel";}
+    return "";
+   }
+  return "";
+ }
  static string Read(Bitmap b){
   if(LostConnection(b))return "lost";
   if(DailyWelcome(b)||DailyLap(b))return "dailyWelcome";   // "Bem-vindo ao Jogo diário" → Continuar
@@ -166,7 +210,7 @@ partial class Hud {
   int p=Post(b);if(p>0&&p!=98)return "post"+p;
   // Aviso de prêmio após a partida ("Prêmios adicionados à caixa de entrada.", ex.: Central da Campanha) com OK em foco.
   // Vale para qualquer item sorteado: só olha a frase e o botão OK branco, não o ícone do prêmio.
-  if(Near(b,"premioCaixa",486,226,.90,6)&&White(b,500,668)&&White(b,780,668))return "reward";
+  if((Near(b,"premioCaixa",486,226,.90,6)||Near(b,"premioPromocao",464,146,.90,6))&&White(b,500,668)&&White(b,780,668))return "reward";
   // Tela da campanha (Condição + botão Prêmios) que fica por trás do aviso: volta para seguir o evento.
   if(Near(b,"campanhaPremios",938,40,.90,4)&&Near(b,"campanhaCondicao",294,188,.88,4))return "campaign";
   // Aviso "Obtenha prêmios na Central da Campanha" (OK), que aparece por cima do evento em conta nova.
@@ -186,7 +230,13 @@ partial class Hud {
   if(PENDING(b)&&CONFIG(b)&&PROF(b))return "setup";
   if(CONFIRM(b))return White(b,540,390)?"cancel":"accept";
   if(NOTICE(b))return "notice";
+  string team=TeamScreen(b);if(team!="")return team;
   if(LEVEL(b)){
+   // Desafio temático: só Normal, Craque e Lenda (Lenda na 3ª linha).
+   if(Near(b,"nivelLenda3",118,321,.90,3)||Near(b,"nivelLenda3Foco",109,321,.90,3)){
+    for(int i=0;i<3;i++)if(White(b,500,172+i*80))return "theme"+i;
+    return "";
+   }
    if(PRO(b))return "professional";
    for(int i=0;i<6;i++)if(White(b,500,172+i*80))return "level"+i;
   }
@@ -198,6 +248,9 @@ partial class Hud {
   if(Cover(b))return "cover"+CoverKind(b);
   if(BeginnerCard(b))return "beginner";   // cartão "Para iniciantes" em foco (nome e lugar mudam de conta para conta)
   if(PART(b)){
+   // Desde a atualização de 24/12/2026 o cartão Torneio pode não aparecer, e Eventos fica em primeiro.
+   // Só vale com o foco nesse cartão: ao lado fica a Liga eFootball, que é contra outras pessoas.
+   if(FirstCardFocus(b)&&Near(b,"events",86,505,.88,8))return "events";
    if(EVENTS(b)&&!TOURN(b))return "events";
    if(TOURN(b))return "tournament";
    // Conta iniciante: às vezes aparece o card "Primeiro Campo" na frente, e Torneio e Eventos
@@ -231,6 +284,7 @@ partial class Hud {
   if(k=="pause"){if(!field)return "";field=false;paused=true;return "";}
   if(paused)return "";
   if(k.StartsWith("post")){
+   if(k=="post93")themePlaying=themeOver=false;   // "Concluiu": venceu o desafio, mantém o nível
    post=true;if(k=="post89")return "R";
    if(k=="post96")return "D";
    return "X";
@@ -247,6 +301,7 @@ partial class Hud {
   }
   if(k=="ready"){verified=true;return "D";}
   if(k.StartsWith("cover")){
+   inTheme=false;
    tour=k=="coverT";
    if(extraMode&&k=="coverD"){extraMove=true;return "D";}   // partida extra é só em turnê, que dá para repetir
    if(markFocused)return "D";   // evento já concluído: volta para a lista de eventos
@@ -262,6 +317,7 @@ partial class Hud {
   if(k.StartsWith("tcfg")){
    char row=k[4];bool lenda=k[5]=='L',auto=k[6]=='A',flex=k[7]=='F';
    // nível: com Lenda escolhido, abre a lista se não estiver em Lenda; com outro nível, abre uma vez e escolhe
+   if(row=='0'&&inTheme)return (themeRow==2?lenda:levelPicked)?"B":"X";
    if(row=='0')return (eventLevel==6?lenda:levelPicked)?"B":"X";
    if(row=='1')return "B";                    // time escolhido: pula
    if(row=='2')return auto?"B":"X";           // controle automático
@@ -288,12 +344,29 @@ partial class Hud {
   if(k=="allDone"){
    if(extraMode){extraMove=true;return "D";}
    if(EventFinishedNow())Notify(Who()+"🏆 Evento de desafio concluído (todos os desafios feitos)");
-   scanning=false;return "D";
+   ThemeReset();scanning=false;return "D";
   }if(k=="nextChallenge")return "R";
-  if(k.StartsWith("challenge")){verified=post=false;return "X";}
+  if(k=="themeHub"){
+   inTheme=true;ThemeDrop();
+   if(!verified){levelPicked=false;return "A";}   // confere nível e controles antes de cada partida
+   verified=false;pre=true;themePlaying=true;return "X";
+  }
+  if(k.StartsWith("mlist")){
+   inTheme=true;ThemeAccount();
+   int at=k[5]-'0';
+   if(at==themeRow){levelPicked=true;return k.EndsWith("V")?"D":"X";}
+   return at<themeRow?"B":"U";
+  }
+  if(k.StartsWith("theme"))return ThemeChoose(k[5]-'0');
+  if(k=="teamFail"){ThemeFailed();failSeen=true;return "X";}
+  if(k=="teamLost"){if(!failSeen)ThemeFailed();failSeen=false;verified=post=false;return "D";}   // volta à lista para jogar o desafio de novo
+  if(k=="teamNotice"||k=="teamList"||k=="teamEnter"||k=="teamFoe"||k=="teamLoan"||k=="pickEnter")return "X";   // fica com o clube em foco; dá para trocar na Config. do evento
+  if(k=="teamCancel"||k=="pickCancel")return "U";
+  if(k.StartsWith("challenge")){nowChallenge=k;verified=post=false;return "X";}
   if(k=="cancel")return "U";
   // Evento de desafio: anda até o nível escolhido (padrão Profissional, 4ª linha) e confirma.
   if(k.StartsWith("level")||k=="professional"){
+   ThemeReset();   // desafio comum: a derrota nele não mexe no nível do temático
    int row=k=="professional"?3:k[5]-'0';
    if(row==challengeLevel&&(row!=3||k=="professional"))return "X";   // Profissional: confere também o nome
    return row<challengeLevel?"B":row>challengeLevel?"U":"";
@@ -340,6 +413,9 @@ partial class Hud {
    if(k==""&&!paused&&Near(b,"replayTag",140,60,.90)){field=true;k="replay";}   // etiqueta "Replay": pula mesmo se o bot começou no meio do replay
    if(field&&(k==""||k=="foot2")&&!Block(b))k="replay";
    if(k==""&&!field&&!paused&&now<introUntil)k="intro";   // apresentação antes do apito: A pula
+   // "Voltar" no canto fora de partida, depois de já ter andado nos menus, é tela que o bot não conhece, não pausa:
+   // sem isto ele esperava calado para sempre, sem registrar nem reiniciar.
+   if(k=="pause"&&!field&&!paused&&moves>0)k="";
    if(k==""&&!field&&!paused){
     if((now-changed).TotalSeconds>=3&&(now-lastSnap).TotalSeconds>=5){
      Snap(b,"desconhecido");Log("UNKNOWN 3s (last="+previous+")");lastSnap=now;
@@ -382,7 +458,7 @@ partial class Hud {
   Log("STATE "+k+" -> "+action+" (#"+moves+")"+(mini?" [pad]":"")+(retry?" repetido "+retries+"/"+RetryMax:""));
   int i="XADLURB".IndexOf(action);
   sent++;if(k=="replay")replays++;
-  if(k=="post86"&&!retry){matches++;if(extraMode)extraLeft--;NotifyMatch(Frame(r),matches);}   // "Fim de jogo": placar + foto no Telegram
+  if(k=="post86"&&!retry){matches++;ThemeMatchEnded();if(extraMode)extraLeft--;NotifyMatch(Frame(r),matches);}   // "Fim de jogo": placar + foto no Telegram
   if(mini)PadPress(action);
   else{
    byte vk=new byte[]{88,65,68,37,38,39,40}[i],sc=new byte[]{45,30,32,75,72,77,80}[i];

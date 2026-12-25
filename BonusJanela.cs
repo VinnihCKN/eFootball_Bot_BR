@@ -11,6 +11,22 @@ using System.Windows.Automation;
 using Microsoft.Win32;
 
 partial class Hud {
+ // Logo depois de fechar o jogo, o Windows ainda o considera aberto e recusa o jogo e o configurador:
+ // "Este jogo já está em execução… deve estar pronto em alguns instantes" (0x800705b4). Fecha o aviso; quem chamou tenta de novo.
+ static bool XboxRefused(){
+  bool refused=false;
+  foreach(var p in Process.GetProcessesByName("gamingservicesui"))using(p){
+   try{
+    if(p.MainWindowHandle==IntPtr.Zero)continue;
+    foreach(AutomationElement e in AutomationElement.FromHandle(p.MainWindowHandle).FindAll(TreeScope.Descendants,Condition.TrueCondition)){
+     string n=e.Current.Name??"";
+     if(n.IndexOf("0x800705b4",StringComparison.OrdinalIgnoreCase)<0&&n.IndexOf("já está em execução",StringComparison.OrdinalIgnoreCase)<0)continue;
+     refused=true;p.CloseMainWindow();break;
+    }
+   }catch{}
+  }
+  return refused;
+ }
  sealed class BonusWindow : IDisposable {
   [DllImport("user32",EntryPoint="SendMessageTimeoutW",SetLastError=true)]
   static extern IntPtr Send(IntPtr h,int msg,IntPtr w,IntPtr l,uint flags,uint ms,out IntPtr value);
@@ -51,14 +67,23 @@ partial class Hud {
     return xbox?(path.IndexOf("PES2022_",StringComparison.OrdinalIgnoreCase)>=0||path.EndsWith(@"\eFootball\Content\Tools\Settings.exe",StringComparison.OrdinalIgnoreCase)):string.Equals(Path.GetFullPath(path),Path.GetFullPath(tool),StringComparison.OrdinalIgnoreCase);
    }catch{return false;}
   }
+  static void OpenXboxTool(){
+   using(Process.Start("explorer.exe",@"shell:AppsFolder\KonamiDigitalEntertainmen.PES2022_168atcksx2mfc!Tools.Settings")){}
+  }
   async Task<Process> Open(CancellationToken token){
    if(AnyProcess("Settings"))throw new InvalidOperationException("Feche o configurador do jogo e tente novamente.");
    string tool=xbox?null:SteamTool();
    token.ThrowIfCancellationRequested();
-   using(var launch=xbox?Process.Start("explorer.exe",@"shell:AppsFolder\KonamiDigitalEntertainmen.PES2022_168atcksx2mfc!Tools.Settings"):
-     Process.Start(new ProcessStartInfo(tool){WorkingDirectory=Path.GetDirectoryName(tool)})){
+   if(xbox)OpenXboxTool();
+   using(var launch=xbox?null:Process.Start(new ProcessStartInfo(tool){WorkingDirectory=Path.GetDirectoryName(tool)})){
+    int refused=0;
     for(int i=0;i<100;i++){
      await Task.Delay(300,token);
+     if(xbox&&i%4==3&&XboxRefused()&&refused++<4){
+      Log("BONUS Xbox: o jogo ainda consta como aberto, tentando o configurador de novo ("+refused+"/4)");
+      await Task.Delay(8000,token);
+      OpenXboxTool();i=0;
+     }
      foreach(var p in Process.GetProcessesByName("Settings")){
       if(IsTool(p,xbox,tool))return p;
       p.Dispose();
