@@ -224,8 +224,7 @@ partial class Hud {
     // Abertura (logo da Konami, vídeos, carregamento): tela com pouco ou nenhum texto antes da
     // tela inicial → aperta para pular. Tela com texto de verdade (termos, avisos) nunca é confirmada.
     if(state==""&&!pastIntro&&Regex.Matches(text,@"\p{L}{3,}").Count<=3&&skips<60&&(DateTime.Now-lastPress).TotalSeconds>=1.5){
-     keybd_event(88,45,8,UIntPtr.Zero);
-     try{Thread.Sleep(80);}finally{keybd_event(88,45,10,UIntPtr.Zero);}
+     Key(88,45,false);
      skips++;lastPress=DateTime.Now;
      bonusInfo.Text=profile.Name+" • Pulando a abertura do jogo";
      continue;
@@ -281,9 +280,7 @@ partial class Hud {
     // offer → voltar (D); languageDown → seta para baixo; o resto → confirmar (X do teclado = A do controle)
     bool back=state=="offer"||state=="close";
     byte vk=(byte)(back?68:state=="languageDown"?40:88),scan=(byte)(back?32:state=="languageDown"?80:45);
-    uint flags=state=="languageDown"?9u:8u;
-    keybd_event(vk,scan,flags,UIntPtr.Zero);
-    try{Thread.Sleep(80);}finally{keybd_event(vk,scan,flags+2,UIntPtr.Zero);}
+    Key(vk,scan,state=="languageDown");
     commands++;sentScreen=state;stable=0;lastPress=DateTime.Now;
     bonusInfo.Text=profile.Name+" • "+(state=="offer"?"Fechando oferta":state=="start"?"Entrando no jogo":state.StartsWith("language")?"Idioma: Português do Brasil":state=="abandoned"?"Fechando aviso de partida anterior abandonada":state=="popup"?"Confirmando aviso de campanha":state=="close"?"Fechando notícia":"Conferindo bônus de login");
     await Task.Delay(1000,token);

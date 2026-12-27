@@ -37,6 +37,10 @@ partial class Hud {
  static bool FreePayment(string t){
   return Regex.IsMatch(t,@"(?i)use um contrato\s+aleat\S*\s+para contratar 1 jogador")&&!Regex.IsMatch(t,@"(?i)moeda|\bGP\b|contrato\s+selec|contrato\s+direto|comprar");
  }
+ // Aviso de vencimento: texto próprio e um único botão azul no meio (OK), sem Cancelar.
+ static bool ExpiryNotice(Bitmap b,string t){
+  return Regex.IsMatch(t,@"(?i)expira\s+em\s+breve")&&!Regex.IsMatch(t,@"(?i)cancelar|confirma\S*\s+de\s+pagamento|use um contrato")&&Blue(b,450,436,830,476)>1500;
+ }
  async Task<int> SpinFreeBoxes(Process game,Profile profile,CancellationToken token){
   bool own=false;
   try{
@@ -45,21 +49,28 @@ partial class Hud {
   }finally{if(own)LeavePad();}
  }
  int BoxLoop(Process game,Profile profile,CancellationToken token){
-  var watch=Stopwatch.StartNew();int spins=0,tries=0,moves=0,steps=0,lost=0;bool done=false,paid=false,noted=false;int covered=0,absent=0;byte[] before=null;
+  var watch=Stopwatch.StartNew();int spins=0,tries=0,moves=0,steps=0,lost=0;bool done=false,paid=false,noted=false,warnedExpiry=false;int covered=0,absent=0;byte[] before=null;
+  string where="",held="";var since=Stopwatch.StartNew();   // etapa atual e há quanto tempo está nela
   try{BeginInvoke((Action)(()=>bonusInfo.Text=profile.Name+" • Boxes grátis em Contratos"));}catch{}
   Action<Xbox360Button,int> press=(k,ms)=>{PadHold(k,90);Thread.Sleep(ms);};
   while(true){
    token.ThrowIfCancellationRequested();
    if(game.HasExited)throw new InvalidOperationException("O jogo fechou nos Contratos.");
-   if(watch.Elapsed.TotalMinutes>10||++steps>400)throw new InvalidOperationException("Contratos: tempo esgotado.");
    game.Refresh();var h=game.MainWindowHandle;
+   if(where!=held){held=where;since.Restart();}
+   if(since.Elapsed.TotalMinutes>3||watch.Elapsed.TotalMinutes>10||++steps>400){
+    Log("BOXES parado em \""+where+"\" há "+(int)since.Elapsed.TotalSeconds+" s (giros "+spins+", passos "+steps+")");
+    try{var a=Area(h);if(a.Size==new Size(1280,720))using(var f=Grab(a)){lastThumb=null;Snap(f,"contratos-parado");Log("BOXES texto na tela: "+ReadBonusText(f).Result);}}catch{}
+    throw new InvalidOperationException("Contratos: tempo esgotado.");
+   }
    if(h==IntPtr.Zero){Thread.Sleep(300);continue;}
-   if(GetForegroundWindow()!=h){ForceForeground(h);Thread.Sleep(400);continue;}
-   var r=Area(h);if(r.Size!=new Size(1280,720)){Thread.Sleep(400);continue;}
+   if(GetForegroundWindow()!=h){where="jogo atrás de outra janela";ForceForeground(h);Thread.Sleep(400);continue;}
+   var r=Area(h);if(r.Size!=new Size(1280,720)){where="janela fora de 1280 x 720";Thread.Sleep(400);continue;}
    using(var b=Grab(r)){
     if(LostConnection(b))throw new ConnectionLostException();
     string daily=DailyState(b);
     if(AtMenu(daily)){
+     where="menu";
      if(done||spins>=BoxMax)return spins;
      // o aviso vermelho pode demorar a aparecer quando o menu acaba de abrir: só desiste depois de 8 olhadas
      if(!ContractsBadge(b,daily)){if(++absent<8){Thread.Sleep(500);continue;}if(spins==0)Log("BOXES "+profile.Name+": sem box grátis agora");return spins;}
@@ -73,6 +84,7 @@ partial class Hud {
     }
     string text=ReadBonusText(b).Result;
     if(Regex.IsMatch(text,@"(?i)confirma\S*\s+de\s+pagamento|use um contrato")){
+     where="confirmação";
      if(paid){Thread.Sleep(500);if(++lost>12)throw new InvalidOperationException("Contratos: a confirmação não fechou.");continue;}
      if(!FreePayment(text)){Log("BOXES não confirmo: "+text);tries=9;press(Xbox360Button.B,1500);continue;}
      // o jogo abre com "Cancelar" em foco: sobe e confere que o botão do contrato ficou azul
@@ -83,13 +95,21 @@ partial class Hud {
     }
     // "Impossível contratar: contratos insuficientes": só tem OK, e esta box acabou.
     if(Regex.IsMatch(text,@"(?i)insuficiente|imposs\S*\s+contratar")){paid=false;tries=9;press(Xbox360Button.A,1500);continue;}
+    // "Contrato selecionado Expira em breve" por cima da lista: só tem OK e não gasta nada. Antes parecia a própria lista.
+    if(ExpiryNotice(b,text)){
+     where="aviso de contrato que vence";
+     if(!warnedExpiry){warnedExpiry=true;var left=Regex.Match(text,@"(?i)breve\s+termina em:?\s*(\d+\s*dia\S*(\s+e\s+\d+\s*h)?|\d+\s*h)");Log("BOXES "+profile.Name+": contrato selecionado expira em breve"+(left.Success?" ("+left.Groups[1].Value+")":""));Notify(Who()+"⏳ Contrato selecionado expira em breve"+(left.Success?": "+left.Groups[1].Value:""));}
+     press(Xbox360Button.A,1500);continue;
+    }
     if(Regex.IsMatch(text,@"(?i)jogadores\s+especiais")&&Regex.IsMatch(text,@"(?i)pacotes")){   // Contratos: 1º cartão
+     where="entrada de Contratos";
      paid=false;lost=0;report.Selected=SelectedTickets(b);
      if(done||!RedBadge(b,432,133,false)){done=true;press(Xbox360Button.B,1800);}
      else press(Xbox360Button.A,3000);
      continue;
     }
     if(Regex.IsMatch(text,@"(?i)jogadores\s+especiais")){   // lista de boxes
+     where="lista de boxes";
      paid=false;lost=0;
      if(done||spins>=BoxMax){done=true;press(Xbox360Button.B,1800);continue;}
      int col=FocusedCard(b);
@@ -101,6 +121,7 @@ partial class Hud {
      before=now;press(Xbox360Button.Right,900);continue;
     }
     if(Regex.IsMatch(text,@"(?i)detalhes do produto")&&Regex.IsMatch(text,@"(?i)fechar")){   // página de uma box
+     where="página da box";
      paid=false;lost=0;
      string side=BoxText(b,new Rectangle(66,180,270,120));
      if(!done&&spins<BoxMax&&tries<2&&!Regex.IsMatch(side,@"(?i)restantes:?\s*[0Oo]")){tries++;press(Xbox360Button.A,1700);}
@@ -113,6 +134,7 @@ partial class Hud {
      noted=true;NoteCard(card,new Bitmap(b));
     }
     // apresentação do jogador e resultado (só depois de um giro): avança. Fora disso, volta.
+    where="outra tela";
     if(++lost>25)throw new InvalidOperationException("Contratos: tela desconhecida.");
     Snap(b,"box");
     if(paid&&!Regex.IsMatch(text,@"(?i)comprar|moedas"))press(Xbox360Button.A,1800);

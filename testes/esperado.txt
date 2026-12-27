@@ -27,8 +27,10 @@ abertura/titulo-escuro.png|||start
 abertura/titulo.png|||start
 aviso-central-campanha.png|centralInfo||
 conexao-perdida.png|lost||lost
+contratos-expira-em-breve.png|||
 diario-bem-vindo.png|dailyWelcome|welcome|popup
 diario-volta-completa.png|dailyWelcome|lap|popup
+diario-premio-trajeto.png|||popup
 estadio-proximo.png|foot0|next|
 eventos/campanha-proximo.png|foot0+central|next|
 eventos/capa-desafio-tematico.png|coverD||close

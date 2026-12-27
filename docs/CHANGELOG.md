@@ -1,5 +1,26 @@
 # Histórico de mudanças
 
+## 27/12/2026 — 1.83
+
+- Contratos: fecha o aviso "Contrato selecionado Expira em breve", que travava o bot por 10 minutos e impedia as boxes grátis. O vencimento também vai para o registro e o Telegram. O contrato continua guardado para você escolher.
+
+## 27/12/2026 — 1.82
+
+- Tudo pelo controle virtual: a abertura do jogo, a tela inicial, os avisos e o menu do Jogo diário também deixaram o teclado, que o jogo às vezes ignorava. O teclado só é usado se o ViGEmBus não estiver instalado.
+
+## 27/12/2026 — 1.81
+
+- No menu, o bot percebe em poucos segundos que as setas do teclado não andam e passa para o controle virtual. Na 1.80 levava quase 1 minuto.
+
+## 27/12/2026 — 1.80
+
+- Quando o jogo deixa de responder ao teclado, o bot percebe depois de 3 toques sem efeito e passa a usar o controle virtual até o jogo ser reaberto. Vale para a tela inicial, os avisos da abertura e o Jogo diário. Antes ele ficava parado na tela inicial.
+
+## 27/12/2026 — 1.79
+
+- Jogo diário: quando um aviso com OK não fecha com o teclado (visto em "Prêmio do trajeto"), o bot aperta o A do controle. Se continuar preso, reabre o jogo na mesma conta em vez de seguir com a tela travada.
+- Contratos: se ficar 3 minutos na mesma etapa, para ali, guarda uma captura e registra onde parou. Antes esperava 10 minutos sem deixar pista.
+
 ## 25/12/2026 — 1.78
 
 - Pasta do bot organizada: na principal ficam só o `eFootball Bot.exe`, o `compilar.cmd`, o `iniciar.cmd` e o `README.md`. O resto foi para `codigo`, `imagens`, `bibliotecas`, `dados`, `logs`, `docs` e `testes`.

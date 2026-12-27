@@ -35,6 +35,7 @@ partial class Hud {
 
  // Liga o modo: controle virtual, janela fora do monitor, som do jogo mudo.
  bool EnterMini(){
+  LeavePad();   // pode ter ficado ligado desde a abertura do jogo
   try{
    vigem=new ViGEmClient();
    pad=vigem.CreateXbox360Controller();

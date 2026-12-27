@@ -101,7 +101,19 @@ partial class Hud {
   }finally{pad.SetAxisValue(Xbox360Axis.LeftThumbX,0);pad.SetAxisValue(Xbox360Axis.LeftThumbY,0);}
   Log("DIARIO pênalti: "+(side<0?"esquerda":side>0?"direita":"meio")+" x="+x+" y="+y+" (mantida no chute)");
  }
- static void Key(byte vk,byte scan,bool ext){
+ // Liga o controle virtual (se ainda não estiver) e deixa ligado até o fim da conta. false = ViGEmBus indisponível.
+ bool PadReady(){
+  if(pad!=null)return true;
+  try{vigem=new ViGEmClient();pad=vigem.CreateXbox360Controller();pad.Connect();Thread.Sleep(900);return true;}
+  catch(Exception ex){Log("CONTROLE virtual indisponível, usando o teclado: "+ex.Message);LeavePad();return false;}
+ }
+ // Toque nos menus, na abertura e no Jogo diário. Vai pelo controle virtual: às vezes o jogo ignora o teclado
+ // (27/12/2026: tela inicial, menu e "Prêmio do trajeto"). O teclado só entra se não houver controle virtual.
+ void Key(byte vk,byte scan,bool ext){
+  if(PadReady()){
+   PadHold(vk==68?Xbox360Button.B:vk==40?Xbox360Button.Down:vk==37?Xbox360Button.Left:vk==39?Xbox360Button.Right:Xbox360Button.A,90);
+   return;
+  }
   uint f=ext?9u:8u;
   keybd_event(vk,scan,f,UIntPtr.Zero);
   try{Thread.Sleep(80);}finally{keybd_event(vk,scan,f+2,UIntPtr.Zero);}
@@ -110,7 +122,7 @@ partial class Hud {
  // Devolve true se jogou, false se não havia Jogo diário para fazer.
  async Task<bool> DailyGame(Process game,Profile profile,CancellationToken token){
   bool ownPad=false,played=false;
-  var search=new DiarySearch();string last="";var lastAct=DateTime.MinValue;var lastKick=DateTime.MinValue;
+  var search=new DiarySearch();string last="";var lastAct=DateTime.MinValue;var lastKick=DateTime.MinValue;int warned=0;   // warned = toques seguidos no mesmo aviso
   var watch=System.Diagnostics.Stopwatch.StartNew();
   try{
    while(watch.Elapsed.TotalMinutes<4){
@@ -127,6 +139,7 @@ partial class Hud {
     bool same=state==last;last=state;
     if(!same)continue;                                  // espera a tela firmar (2 leituras iguais)
     if((DateTime.Now-lastAct).TotalSeconds<1.5)continue;
+    if(state!="")warned=0;
     if(state=="diary"){                                 // em foco, sem notificação: nada (mais) a fazer
      // sem o numerozinho vermelho = o Jogo diário de hoje já foi coletado
      Log("DIARIO ✓ "+profile.Name+": "+(played?"Jogo diário concluído":"Jogo diário já coletado (sem notificação)"));
@@ -172,7 +185,17 @@ partial class Hud {
     }
     // "Pênalti convertido" / "defendido": o OK é pequeno demais para o OCR, a frase basta.
     if(s==""&&other!=null&&System.Text.RegularExpressions.Regex.IsMatch(other[1],@"P[eê]nalti\s+(convertido|defendido|perdido)",System.Text.RegularExpressions.RegexOptions.IgnoreCase))s="popup";
-    if(s=="popup"||s=="reward"||s=="received"||s=="start"){Key(88,45,false);lastAct=DateTime.Now;continue;}
+    if(s=="popup"||s=="reward"||s=="received"||s=="start"){
+     // Aviso que não fecha depois de 10 toques: a fila reabre o jogo na mesma conta.
+     if(++warned>10){
+      lastThumb=null;using(var shot=Grab(r))Snap(shot,"aviso-preso");
+      Log("DIARIO aviso não fechou depois de 10 toques");
+      throw new ConnectionLostException("Um aviso do Jogo diário não fechou");
+     }
+     Key(88,45,false);
+     lastAct=DateTime.Now;continue;
+    }
+    if(s!="")warned=0;
     if(s=="close"||s=="offer"){Key(68,32,false);lastAct=DateTime.Now;continue;}
    }
    throw new InvalidOperationException("Jogo diário: tempo esgotado.");

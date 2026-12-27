@@ -216,6 +216,7 @@ partial class Hud {
      bool lost=false;string why="";
      try{ok=await LoginBonus(p,token);}
      catch(ConnectionLostException ex){lost=true;why=ex.Message;}   // await não é permitido dentro do catch neste compilador
+     finally{if(!running)LeavePad();}   // solta o controle virtual ligado na abertura
      if(!lost)break;
      {
       if(running)Stop("Parado",why+": reiniciando o jogo.");
