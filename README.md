@@ -86,7 +86,7 @@ Em Contratos, o bot gira somente as boxes pagas com **contrato aleatório**, at�
 
 ### Habilidades
 
-A chave **Pegar habilidades** usa as fichas de habilidade aleatória de cada conta marcada até acabarem. Sozinha, o bot entra na conta só para isso. Com as outras tarefas, é a última. O botão de mesmo nome faz o mesmo na hora, na conta que está aberta. Para cada ficha, o bot contrata um jogador normal de preço 0 que não seja goleiro, faz o Treino de habilidade nele e avisa no Telegram o que saiu. Ele para quando as fichas acabam. Só confirma a contratação se o preço na tela for 0.
+A chave **Pegar habilidades** usa as fichas de habilidade aleatória de cada conta marcada até acabarem. Ela sempre vem desmarcada quando o bot abre. Sozinha, o bot entra na conta só para isso. Com as outras tarefas, é a última. O botão de mesmo nome faz o mesmo na hora, na conta que está aberta. Para cada ficha, o bot contrata um jogador normal de preço 0 que não seja goleiro, faz o Treino de habilidade nele e avisa no Telegram o que saiu. Ele para quando as fichas acabam. Só confirma a contratação se o preço na tela for 0.
 
 Quando vem um jogador de nota 90 ou mais, ou uma carta especial, ele avisa na hora pelo Telegram.
 

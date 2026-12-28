@@ -1,5 +1,9 @@
 # Histórico de mudanças
 
+## 28/12/2026 — 1.95
+
+- **Pegar habilidades** agora sempre vem desmarcada quando o bot abre. Antes o bot lembrava a última escolha e podia abrir com ela marcada.
+
 ## 28/12/2026 — 1.94
 
 - Pegar habilidades: se depois de ordenar por Preço o primeiro da lista ainda for um jogador caro, o bot volta em Ordenar e inverte a ordem com o Y, para o mais barato vir primeiro. Antes ele desistia na primeira tentativa.

@@ -417,13 +417,11 @@ partial class Hud {
    if(MessageBox.Show(this,"Vai contratar jogadores normais de preço 0 (nunca goleiro) e gastar as fichas de habilidade aleatória da conta aberta, uma por jogador, até acabarem.\n\nDeixe o jogo aberto no menu inicial. Começar?","Pegar habilidades",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes)StartSkills(SkillMax);
   };
  }
- // Chave "Pegar habilidades": sozinha, entra em cada conta só para isso; com as outras, é a última. Fica guardada neste PC.
+ // Chave "Pegar habilidades": sozinha, entra em cada conta só para isso; com as outras, é a última. Sempre abre desmarcada, porque gasta fichas.
  CheckBox skillBox;
- static string SkillOptionFile{get{return DataFile("pegar-habilidades.txt");}}
  void BuildSkillOption(Control parent,int y){
-  bool on=false;try{on=File.Exists(SkillOptionFile)&&File.ReadAllText(SkillOptionFile).Trim()=="1";}catch{}
-  skillBox=TaskOption(parent,"Pegar habilidades",y,on);
-  skillBox.CheckedChanged+=(s,e)=>{try{File.WriteAllText(SkillOptionFile,skillBox.Checked?"1":"0");}catch{}UpdateRunButton();};
+  skillBox=TaskOption(parent,"Pegar habilidades",y,false);
+  skillBox.CheckedChanged+=(s,e)=>UpdateRunButton();
   new ToolTip().SetToolTip(skillBox,"Em cada conta marcada, contrata jogadores de preço 0 e usa as fichas de habilidade aleatória até acabarem");
  }
  // Contas já conferidas até o fim hoje (habilidades.txt: "chave|dia"; o dia vira às 23h, como no login).
