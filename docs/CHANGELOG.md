@@ -1,5 +1,14 @@
 # Histórico de mudanças
 
+## 28/12/2026 — 1.88
+
+- O painel mostra qual conta está em coleta, em Etapa atual e no título da janela (por exemplo, "1/3 • nome da conta").
+
+## 28/12/2026 — 1.87
+
+- Nova chave **Pegar habilidades**, logo abaixo de Evento semanal, no painel e no celular. Com ela marcada, cada conta faz o login, os eventos e depois usa as fichas de habilidade aleatória até acabarem. Também funciona sozinha, com o jogo aberto, e fica guardada para a próxima vez.
+- A conta com login e eventos já feitos é aberta de novo se as fichas dela ainda não foram conferidas no dia.
+
 ## 28/12/2026 — 1.86
 
 - Tela desconhecida: o bot tenta sair sozinho antes de reabrir o jogo. Aperta OK só em aviso que tem apenas esse botão e não fala em gastar, contratar ou jogar; nos outros casos usa Voltar. Telas de termos, senha e idade ficam para você.

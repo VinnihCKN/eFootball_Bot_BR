@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -352,7 +353,48 @@ partial class Hud {
    if(MessageBox.Show(this,"Vai contratar jogadores normais de preço 0 (nunca goleiro) e gastar as fichas de habilidade aleatória da conta aberta, uma por jogador, até acabarem.\n\nDeixe o jogo aberto no menu inicial. Começar?","Pegar habilidades",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes)StartSkills(SkillMax);
   };
  }
- async void StartSkills(int limit){
+ // Chave "Pegar habilidades", abaixo de Evento semanal: em cada conta, depois dos eventos. Fica guardada neste PC.
+ CheckBox skillBox;
+ static string SkillOptionFile{get{return DataFile("pegar-habilidades.txt");}}
+ void BuildSkillOption(Control parent,int y){
+  bool on=false;try{on=File.Exists(SkillOptionFile)&&File.ReadAllText(SkillOptionFile).Trim()=="1";}catch{}
+  skillBox=TaskOption(parent,"Pegar habilidades",y,on);
+  skillBox.CheckedChanged+=(s,e)=>{try{File.WriteAllText(SkillOptionFile,skillBox.Checked?"1":"0");}catch{}UpdateRunButton();};
+  new ToolTip().SetToolTip(skillBox,"Depois dos eventos, contrata jogadores de preço 0 e usa as fichas de habilidade aleatória até acabarem");
+ }
+ // Contas já conferidas até o fim hoje (habilidades.txt: "chave|dia"; o dia vira às 23h, como no login).
+ static string SkillDoneFile{get{return DataFile("habilidades.txt");}}
+ static string SkillDay{get{return DateTime.Now.AddHours(1).ToString("yyyy-MM-dd");}}
+ static bool SkillsDoneToday(string key){
+  try{return key!=null&&File.Exists(SkillDoneFile)&&Array.IndexOf(File.ReadAllLines(SkillDoneFile),key+"|"+SkillDay)>=0;}catch{return false;}
+ }
+ static void MarkSkillsDone(string key){
+  try{
+   var keep=new List<string>();
+   if(File.Exists(SkillDoneFile))foreach(var l in File.ReadAllLines(SkillDoneFile))if(l.EndsWith("|"+SkillDay)&&l!=key+"|"+SkillDay)keep.Add(l);
+   keep.Add(key+"|"+SkillDay);File.WriteAllLines(SkillDoneFile,keep.ToArray());
+  }catch{}
+ }
+ // Dentro da fila de contas. Erro aqui não perde o login nem os eventos.
+ async Task SkillsSafely(Process game,Profile profile,CancellationToken token){
+  skillsGot.Clear();bonusInfo.Text=profile.Name+" • Pegando habilidades";stage.Text="Pegar habilidades";
+  Log("HABILIDADES ▶ "+profile.Name);
+  string end;
+  try{
+   if(!PadReady())throw new SkillStop("Controle virtual indisponível.");
+   game.Refresh();var h=game.MainWindowHandle;PanelBehind(h);
+   int n=await Task.Run(()=>SkillLoop(h,SkillMax,token));
+   MarkSkillsDone(profile.Key);
+   end=n==0?"Não tem habilidade disponível para colocar.":n+" habilidade(s) pega(s).";
+  }catch(OperationCanceledException){throw;}
+  catch(Exception ex){end="Parou: "+(ex.InnerException??ex).Message+" Habilidades pegas: "+skillsGot.Count+".";}
+  finally{LeavePad();}
+  report.Skills=end;
+  Log("HABILIDADES ■ "+profile.Name+": "+end);
+  Notify(Who()+"🏁 Pegar habilidades: "+end+(skillsGot.Count>0?"\n"+string.Join("\n",skillsGot):""));
+ }
+ // fromRun: iniciado pelo Ativar (sozinho ou depois dos eventos), então vale o "Desligar o PC ao concluir tudo".
+ async void StartSkills(int limit,bool fromRun=false){
   if(running||bonusBusy)return;
   IntPtr h=IntPtr.Zero;string key="";
   foreach(var name in new[]{"eFootball","PesConsole-Shipping_console_wgd_Master"})
@@ -367,13 +409,13 @@ partial class Hud {
   notifyAccount=active==null?"":active.Name;skillsGot.Clear();
   UpdateRunButton();stage.Text="Pegar habilidades";info.Text="Começando…";status.Text="●  Habilidades";status.ForeColor=mint;
   Log("HABILIDADES ▶ início"+(limit<SkillMax?" (limite "+limit+")":""));
-  string end;
+  string end;bool cancelled=false;
   try{
    if(!PadReady())throw new SkillStop("Controle virtual indisponível.");
    PanelBehind(h);
    int n=await Task.Run(()=>SkillLoop(h,limit,token));
    end=n==0?"Não tem habilidade disponível para colocar.":n+" habilidade(s) pega(s).";
-  }catch(OperationCanceledException){end="Cancelado. Habilidades pegas: "+skillsGot.Count+".";}
+  }catch(OperationCanceledException){cancelled=true;end="Cancelado. Habilidades pegas: "+skillsGot.Count+".";}
   catch(SkillStop ex){end=ex.Message+" Habilidades pegas: "+skillsGot.Count+".";}
   catch(Exception ex){end="Erro: "+(ex.InnerException??ex).Message;}
   LeavePad();
@@ -381,5 +423,6 @@ partial class Hud {
   var last=Notify(Who()+"🏁 Pegar habilidades: "+end+(skillsGot.Count>0?"\n"+string.Join("\n",skillsGot):""));
   bonusBusy=false;bonusCancel.Dispose();bonusCancel=null;notifyAccount="";
   status.Text="●  Parado";status.ForeColor=dim;stage.Text="Habilidades encerrado";info.Text=end;UpdateRunButton();
+  if(fromRun&&!cancelled)ShutdownIfAsked("Pegar habilidades");
  }
 }

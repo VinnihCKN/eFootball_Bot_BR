@@ -276,6 +276,8 @@ partial class Hud {
      if(weeklyBox.Checked)await CampoSafely(game,profile,token);   // Primeiro Campo: adversários liberados hoje
      await BoxesSafely(game,profile,token);   // Contratos: gira as boxes aleatórias grátis
      token.ThrowIfCancellationRequested();
+     if(skillBox.Checked)await SkillsSafely(game,profile,token);   // por último: gasta as fichas de habilidade aleatória
+     token.ThrowIfCancellationRequested();
      await CloseBonusGame(profile,game,xbox,token);
      return confirmed;
     }

@@ -86,9 +86,9 @@ partial class Hud {
   levelBox=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,Font=new Font("Segoe UI",9),Cursor=Cursors.Hand};
   levelBox.Items.AddRange(LevelNames);
   levelBox.SelectedIndex=eventLevel;
-  levelBox.SetBounds(138,35,136,24);
+  levelBox.SetBounds(138,31,136,24);
   levelBox.BackColor=bgColor;levelBox.ForeColor=mint;
-  Txt(parent,"Nível da turnê",14,37,120,22,9,FontStyle.Regular,dim);
+  Txt(parent,"Nível da turnê",14,33,120,22,9,FontStyle.Regular,dim);
   levelBox.SelectedIndexChanged+=(s,e)=>SetEventLevel(levelBox.SelectedIndex);
   parent.Controls.Add(levelBox);levelBox.BringToFront();
   new ToolTip().SetToolTip(levelBox,"Nível da partida nos eventos (padrão Lenda)");

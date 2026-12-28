@@ -12,7 +12,7 @@ using System.Windows.Forms;
 // Resumo por conta no fim da fila (Telegram e resumo.txt) e leitura do jogador que saiu em cada box.
 partial class Hud {
  class Report{
-  public string Name="",Events="",Error="",Selected="";
+  public string Name="",Events="",Error="",Selected="",Skills="";
   public int GP,Coins,Wins,Boxes;public bool Skipped,Done;
   public List<string> Good=new List<string>(),Common=new List<string>();
  }
@@ -38,10 +38,11 @@ partial class Hud {
   if(r.Wins>0)s.Append("\n   • Primeiro Campo: ").Append(r.Wins).Append(r.Wins==1?" vitória":" vitórias");
   if(r.GP>0||r.Coins>0)s.Append("\n   • Entrou: ").Append(r.GP>0?"+"+r.GP.ToString("N0",br)+" GP":"").Append(r.GP>0&&r.Coins>0?" e ":"").Append(r.Coins>0?"+"+r.Coins.ToString("N0",br)+" moedas":"");
   if(r.Boxes>0)s.Append("\n   • Boxes grátis: ").Append(r.Boxes);
+  if(r.Skills!="")s.Append("\n   • Habilidades: ").Append(r.Skills);
   if(r.Good.Count>0)s.Append("\n   • ⭐ Veio: ").Append(string.Join(", ",r.Good));
   if(full&&r.Common.Count>0)s.Append("\n   • Comuns: ").Append(string.Join(", ",r.Common));
   if(r.Selected!="")s.Append("\n   • Para você escolher: contrato selecionado ").Append(r.Selected);
-  if(r.Error==""&&r.Done&&r.GP+r.Coins+r.Wins+r.Boxes==0&&r.Events=="")s.Append("\n   • Nada novo para recolher");
+  if(r.Error==""&&r.Done&&r.GP+r.Coins+r.Wins+r.Boxes==0&&r.Events==""&&r.Skills=="")s.Append("\n   • Nada novo para recolher");
   return s.ToString();
  }
  static string Summary(IEnumerable<Report> list,bool full){return string.Join("\n",list.Select(r=>ReportText(r,full)));}

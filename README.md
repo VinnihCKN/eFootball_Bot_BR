@@ -80,7 +80,7 @@ Na caixa de entrada, o bot aperta "Receber tudo" e tenta ler quanto entrou de GP
 
 Em Contratos, o bot gira somente as boxes pagas com **contrato aleatório**, até 30 por conta em cada rodada. Antes de confirmar, ele lê a tela de pagamento. Se aparecer moeda, GP, contrato selecionado ou contrato direto, volta sem confirmar.
 
-O botão **Pegar habilidades** usa as fichas de habilidade aleatória da conta aberta. Para cada ficha, o bot contrata um jogador normal de preço 0 que não seja goleiro, faz o Treino de habilidade nele e avisa no Telegram o que saiu. Ele para quando as fichas acabam. Só confirma a contratação se o preço na tela for 0.
+A chave **Pegar habilidades**, abaixo de Evento semanal, faz isso em cada conta marcada depois dos eventos: usa as fichas de habilidade aleatória até acabarem. O botão de mesmo nome faz o mesmo na hora, na conta que está aberta. Para cada ficha, o bot contrata um jogador normal de preço 0 que não seja goleiro, faz o Treino de habilidade nele e avisa no Telegram o que saiu. Ele para quando as fichas acabam. Só confirma a contratação se o preço na tela for 0.
 
 Quando vem um jogador de nota 90 ou mais, ou uma carta especial, ele avisa na hora pelo Telegram.
 

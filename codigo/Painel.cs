@@ -116,10 +116,13 @@ partial class Hud : Form {
   logView=new ListBox{BackColor=card,ForeColor=Color.FromArgb(205,214,230),BorderStyle=BorderStyle.None,Font=new Font("Consolas",9),IntegralHeight=false};
   logView.SetBounds(16,32,828,64);lg.Controls.Add(logView);
   // etapa atual
-  var st=Card(584,80,296,150,"ETAPA ATUAL");
+  var st=Card(584,80,296,150,null);
+  Txt(st,"ETAPA ATUAL",16,10,88,18,8,FontStyle.Bold,mint);
   stage=Txt(st,"Pronto",16,32,264,34,15,FontStyle.Bold,Color.White);
   info=Txt(st,"Para o login diário, feche o jogo e selecione as contas.",16,72,264,69,10,FontStyle.Regular,dim);
   BuildPadOffNotice(st);
+  // conta em coleta agora, na mesma linha do título
+  accountNow=Txt(st,"",106,8,178,20,9,FontStyle.Bold,Color.White);accountNow.TextAlign=ContentAlignment.MiddleRight;accountNow.UseMnemonic=false;
   // contadores
   var sc=Card(20,398,544,78,null);
   sc.Paint+=(s,e)=>{using(var pen=new Pen(edge))for(int i=1;i<4;i++)e.Graphics.DrawLine(pen,i*135,14,i*135,64);};
@@ -134,12 +137,13 @@ partial class Hud : Form {
   BuildUpdateButton();
   // controles
   var options=Card(584,242,296,166,null);
-  weeklyBox=TaskOption(options,"Evento semanal",5,true);
+  weeklyBox=TaskOption(options,"Evento semanal",2,true);
   BuildLevelOption(options);
-  dailyBox=TaskOption(options,"Login diário",63,true);   // já abre marcado
-  miniBox=TaskOption(options,"Mini tela • evento em segundo plano",96,true,false);
+  BuildSkillOption(options,56);
+  dailyBox=TaskOption(options,"Login diário",83,true);   // já abre marcado
+  miniBox=TaskOption(options,"Mini tela • evento em segundo plano",111,true,false);
   miniBox.Font=new Font("Segoe UI",9);miniBox.ForeColor=dim;
-  BuildShutdownOption(options,129);
+  BuildShutdownOption(options,136);
   run=Btn("Ativar",420,56,mint,bgColor);
   BuildSkillButton();
   StartGold();
@@ -198,13 +202,14 @@ partial class Hud : Form {
    StartBonus();return;
   }
   if(weeklyBox.Checked)StartRun();
+  else if(skillBox.Checked)StartSkills(SkillMax,true);
  }
  void UpdateRunButton(){
   bool busy=running||bonusBusy;
-  weeklyBox.Enabled=dailyBox.Enabled=!busy;if(levelBox!=null)levelBox.Enabled=!busy;
+  weeklyBox.Enabled=dailyBox.Enabled=skillBox.Enabled=!busy;if(levelBox!=null)levelBox.Enabled=!busy;
   miniBox.Enabled=!busy&&weeklyBox.Checked;
-  if(!busy&&stage.Text=="Pronto")info.Text=dailyBox.Checked?"Para o login diário, feche o jogo e selecione as contas.":weeklyBox.Checked?"Abra o jogo em 1280 × 720.":"Selecione uma tarefa para começar.";
-  run.Enabled=busy||dailyBox.Checked||weeklyBox.Checked;
+  if(!busy&&stage.Text=="Pronto")info.Text=dailyBox.Checked?"Para o login diário, feche o jogo e selecione as contas.":weeklyBox.Checked||skillBox.Checked?"Abra o jogo em 1280 × 720.":"Selecione uma tarefa para começar.";
+  run.Enabled=busy||dailyBox.Checked||weeklyBox.Checked||skillBox.Checked;
   run.Text=busy?"■   Desativar":"▶   Ativar bot";
   if(skillButton!=null)skillButton.Enabled=!busy;
   run.BackColor=busy?Color.FromArgb(185,40,61):mint;
@@ -218,9 +223,32 @@ partial class Hud : Form {
   UpdateRunButton();
   if(a=="Parado"){status.Text="●  Parado";status.ForeColor=dim;}else{status.Text="●  Pausado";status.ForeColor=orange;}
   Log("STOP "+a+" | "+b);
-  if(weeklyComplete&&!bonusBusy)ShutdownIfAsked("Evento semanal");
+  if(weeklyComplete&&!bonusBusy){
+   if(skillBox.Checked)BeginInvoke((Action)(()=>StartSkills(SkillMax,true)));   // eventos prontos: agora as habilidades
+   else ShutdownIfAsked("Evento semanal");
+  }
+ }
+ // Conta em coleta agora ("1/3 • nome"); vazio com o bot parado. Aparece também no título da janela.
+ Label accountNow;string queuePos="";
+ string AccountNow(){
+  if(!running&&!bonusBusy)return "";
+  var p=currentProfiles.Find(x=>x.Key!=null&&x.Key==playingKey);
+  string name=p!=null?p.Name:notifyAccount;
+  if(p!=null&&queuePos!="")name=queuePos+" • "+name;
+  if(string.IsNullOrEmpty(name)&&running&&target!=IntPtr.Zero){   // só eventos, sem fila: conta conectada nesse jogo
+   bool xbox=Game(target)=="Xbox";
+   var on=currentProfiles.Find(x=>x.Active&&(x.Platform=="XBOX")==xbox);
+   if(on!=null)name=on.Name;
+  }
+  return name??"";
+ }
+ void RefreshAccountNow(){
+  string who=AccountNow();
+  if(accountNow.Text!=who)accountNow.Text=who;
+  string title="eFootball Bot"+(who==""?"":" • "+who);if(Text!=title)Text=title;
  }
  void RefreshClock(){
+  RefreshAccountNow();
   clock.Text=DateTime.Now.ToString("HH:mm:ss");RefreshPadOffNotice();
   if(running){var t=DateTime.Now-started;stat[3].Text=((int)t.TotalHours>0?((int)t.TotalHours)+":":"")+t.ToString(@"mm\:ss");}
   stat[0].Text=matches.ToString();stat[1].Text=replays.ToString();stat[2].Text=sent.ToString();

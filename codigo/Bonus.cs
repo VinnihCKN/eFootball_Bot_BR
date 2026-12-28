@@ -173,7 +173,7 @@ partial class Hud {
   try{
    foreach(var p in queue){
     token.ThrowIfCancellationRequested();
-    name=p.Name;current=p;notifyAccount=p.Name;StartReport(p.Name);playingKey=p.Key;ShowBonusResult(p,"Verificando…");
+    name=p.Name;current=p;notifyAccount=p.Name;StartReport(p.Name);playingKey=p.Key;queuePos=queue.Count>1?(finished+failed+skipped+1)+"/"+queue.Count:"";RefreshAccountNow();ShowBonusResult(p,"Verificando…");
     Log("BONUS ▶ conta "+(finished+failed+1)+"/"+queue.Count+": "+p.Platform.Split(' ')[0]+" "+p.Name);
     try{
     string prefix=(finished+1)+"/"+queue.Count+" • "+name;
@@ -181,7 +181,8 @@ partial class Hud {
     // marcado, os eventos desta semana também (viram dom 23h / qui 8h).
     string doneAt=DoneToday(p.Key);
     bool eventsLeft=weeklyBox.Checked&&EventsDone(p.Key)==null;
-    if(doneAt!=null&&!eventsLeft){
+    bool skillsLeft=skillBox.Checked&&!SkillsDoneToday(p.Key);   // fichas ainda não conferidas hoje nesta conta
+    if(doneAt!=null&&!eventsLeft&&!skillsLeft){
      ShowBonusResult(p,DoneSummary(p.Key));skipped++;report.Skipped=true;
      Log("BONUS ⏭ "+p.Name+": já coletada hoje às "+doneAt+(weeklyBox.Checked?" e eventos da semana feitos":""));
      if(p==adopted){adopted=null;await CloseGameAfterError(token);}   // nada a fazer nesse jogo: libera para a próxima conta

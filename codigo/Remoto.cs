@@ -172,7 +172,7 @@ partial class Hud {
   sb.Append(",\"bonusInfo\":"+Js(bonusInfo.Text)+",\"busy\":"+((bonusBusy||running)?"true":"false"));
   sb.Append(",\"level\":"+eventLevel+",\"levels\":["+string.Join(",",LevelNames.Select(n=>Js(n)))+"]");
   sb.Append(",\"clevel\":"+challengeLevel+",\"clevels\":["+string.Join(",",ChallengeNames.Select(n=>Js(n)))+"]");
-  sb.Append(",\"weekly\":"+(weeklyBox.Checked?"true":"false")+",\"daily\":"+(dailyBox.Checked?"true":"false")+",\"shutdown\":"+(shutdownBox.Checked?"true":"false"));
+  sb.Append(",\"weekly\":"+(weeklyBox.Checked?"true":"false")+",\"skills\":"+(skillBox.Checked?"true":"false")+",\"daily\":"+(dailyBox.Checked?"true":"false")+",\"shutdown\":"+(shutdownBox.Checked?"true":"false"));
   // Conta em jogo agora: na fila de login, a conta da vez; no modo manual, só a plataforma do jogo ativo.
   string playing=bonusBusy&&notifyAccount!=""?notifyAccount:running&&target!=IntPtr.Zero?"Jogo "+(Game(target)??"")+" (modo manual)":"";
   var now=currentProfiles.FirstOrDefault(x=>x.Key!=null&&x.Key==playingKey);
@@ -210,7 +210,7 @@ partial class Hud {
   switch(a){
    case "ativar":
     if(busy)return "Já está rodando.";
-    if(!dailyBox.Checked&&!weeklyBox.Checked)return "Marque Login diário ou Evento semanal.";
+    if(!dailyBox.Checked&&!weeklyBox.Checked&&!skillBox.Checked)return "Marque Login diário, Evento semanal ou Pegar habilidades.";
     autoConfirm=true;   // pelo celular não há ninguém no PC para responder a pergunta da Steam
     ToggleTasks();autoConfirm=false;   // vale só para esta ativação
     return bonusBusy||running?"Ativado.":(bonusInfo.Text!=""?bonusInfo.Text:"Não iniciou.");
@@ -235,6 +235,9 @@ partial class Hud {
    case "semanal":
     if(busy)return "Pare antes de mudar as opções.";
     weeklyBox.Checked=on;return "Evento semanal "+(on?"marcado":"desmarcado")+".";
+   case "habilidades":
+    if(busy)return "Pare antes de mudar as opções.";
+    skillBox.Checked=on;return "Pegar habilidades "+(on?"marcado":"desmarcado")+".";
    case "desligar":
     if(!on)CancelShutdownCountdown();
     shutdownBox.Checked=on;return on?"O PC desliga ao concluir.":"Não vai desligar.";
@@ -336,6 +339,7 @@ pre{max-height:300px;overflow:auto}
 <div class=""card monitor""><b>Tela do jogo</b> <span class=dim id=shot></span><div class=arena><i></i><u></u><small>EVENTO SEMANAL</small><strong>PRÉVIA <em>DO JOGO</em></strong><img id=tela alt=''></div></div>
 <div class=""card tasks""><label><input type=checkbox id=daily onchange=""act('diario',this.checked)"">Login diário</label>
 <label><input type=checkbox id=weekly onchange=""act('semanal',this.checked)"">Evento semanal</label>
+<label><input type=checkbox id=skills onchange=""act('habilidades',this.checked)"">Pegar habilidades (depois dos eventos)</label>
 <label>Nível da turnê <select id=level onchange=""nivel(this.value)"" style='margin-left:auto;font:15px system-ui;padding:6px;border-radius:8px'></select></label>
 <label>Nível dos desafios <select id=clevel onchange=""nivel(this.value,1)"" style='margin-left:auto;font:15px system-ui;padding:6px;border-radius:8px'></select></label>
 <label><input type=checkbox id=shutdown onchange=""act('desligar',this.checked)"">Desligar o PC ao concluir tudo</label></div>
@@ -360,8 +364,8 @@ function load(){fetch('/status').then(function(r){return r.json()}).then(functio
  if(document.activeElement!==lv)lv.value=s.level;lv.disabled=s.busy;
  var cl=document.getElementById('clevel');if(!cl.options.length)s.clevels.forEach(function(n,i){var o=document.createElement('option');o.value=i;o.textContent=n;cl.appendChild(o)});
  if(document.activeElement!==cl)cl.value=s.clevel;cl.disabled=s.busy;
- var d=document.getElementById('daily'),w=document.getElementById('weekly');
- d.checked=s.daily;w.checked=s.weekly;d.disabled=w.disabled=s.busy;document.getElementById('shutdown').checked=s.shutdown;
+ var d=document.getElementById('daily'),w=document.getElementById('weekly'),k=document.getElementById('skills');
+ d.checked=s.daily;w.checked=s.weekly;k.checked=s.skills;d.disabled=w.disabled=k.disabled=s.busy;document.getElementById('shutdown').checked=s.shutdown;
  var h='';s.accounts.forEach(function(a){
   var on=s.playingKey&&a.key===s.playingKey;
   h+='<div class=""acc'+(on?' on':'')+'""><label><input type=checkbox '+(a.selected?'checked ':'')+(a.key&&!s.busy?'':'disabled ')+
