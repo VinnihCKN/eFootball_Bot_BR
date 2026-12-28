@@ -48,6 +48,7 @@ partial class Hud {
   progress=DateTime.Now;lastSent=DateTime.MinValue;progressKey=lastAction="";retries=0;stuck=false;loops.Clear();
   verified=field=pre=post=inside=paused=scanning=levelPicked=false;introUntil=DateTime.MinValue;
   next=hold=lastSnap=DateTime.MinValue;changed=DateTime.Now;previous="";moves=0;
+  escapes=0;escapeAt=DateTime.MinValue;escapeRead=null;
  }
  const long LogMax=1024*1024;   // evento.log acima de 1 MB vira evento.old.log
  const int SnapMax=100;         // capturas mantidas em logs\ (as mais recentes)
@@ -406,7 +407,7 @@ partial class Hud {
   if(r.Width!=1280||r.Height!=720||(!mini&&Bounds.IntersectsWith(r))){Stop("Ajuste a janela","1280 × 720 com o painel ao lado.");return;}
   if(StartPressed()){progress=now;stage.Text="Pausa do jogo";return;}
   if(now<next)return;
-  string k;
+  string k,escape="";
   using(var b=Frame(r)){
    UpdatePreview(b);
    k=Read(b);
@@ -417,10 +418,18 @@ partial class Hud {
    // sem isto ele esperava calado para sempre, sem registrar nem reiniciar.
    if(k=="pause"&&!field&&!paused&&moves>0)k="";
    if(k==""&&!field&&!paused){
+    escape=EscapeNow(b,now);
     if((now-changed).TotalSeconds>=3&&(now-lastSnap).TotalSeconds>=5){
      Snap(b,"desconhecido");Log("UNKNOWN 3s (last="+previous+")");lastSnap=now;
     }
-   }else if(k!="")changed=now;
+   }else{escapeRead=null;if(k!="")changed=now;if(k=="field")escapes=0;}
+  }
+  if(escape!=""){   // tela desconhecida: tenta sair antes de reabrir o jogo
+   Log("DESCONHECIDA tentativa "+escapes+"/"+EscapeMax+": "+(escape=="X"?"OK":"Voltar"));
+   next=now.AddMilliseconds(1500);
+   if(mini){if(Area(target)==r)PadPress(escape);}
+   else if(PadReady())PadPress(escape);
+   return;
   }
   hits=last==k?hits+1:1;last=k;
   if(hits>=2)NoteProgress(k,now);
@@ -533,6 +542,7 @@ partial class Hud {
    if(args.Length==1&&args[0]=="desligar-teste"){app.shutdownTest=true;app.Shown+=(s,e)=>{app.shutdownBox.Checked=true;app.ShutdownIfAsked("Teste");};}
    if(args.Length==1&&args[0]=="controle-teste"){app.padDriverTest=true;app.autoStarted=false;}   // mostra o aviso do ViGEmBus sem instalar nada
    if(args.Length>=1&&args[0]=="login"){app.attachOpen=Array.IndexOf(args,"continuar")>0;app.Shown+=(s,e)=>app.AutoLogin(Array.IndexOf(args,"eventos")>0);}
+   int skills;if(args.Length>=1&&args[0]=="habilidades"){int max=args.Length>1&&int.TryParse(args[1],out skills)?skills:SkillMax;app.Shown+=async(s,e)=>{await System.Threading.Tasks.Task.Delay(2500);app.StartSkills(max);};}   // "habilidades N": pega N e para
    Application.Run(app);return 0;}catch(Exception ex){MessageBox.Show(ex.Message);return 1;}
  }
 }

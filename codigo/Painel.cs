@@ -141,6 +141,7 @@ partial class Hud : Form {
   miniBox.Font=new Font("Segoe UI",9);miniBox.ForeColor=dim;
   BuildShutdownOption(options,129);
   run=Btn("Ativar",420,56,mint,bgColor);
+  BuildSkillButton();
   StartGold();
   run.Click+=(s,e)=>ToggleTasks();
   weeklyBox.CheckedChanged+=(s,e)=>UpdateRunButton();
@@ -205,6 +206,7 @@ partial class Hud : Form {
   if(!busy&&stage.Text=="Pronto")info.Text=dailyBox.Checked?"Para o login diário, feche o jogo e selecione as contas.":weeklyBox.Checked?"Abra o jogo em 1280 × 720.":"Selecione uma tarefa para começar.";
   run.Enabled=busy||dailyBox.Checked||weeklyBox.Checked;
   run.Text=busy?"■   Desativar":"▶   Ativar bot";
+  if(skillButton!=null)skillButton.Enabled=!busy;
   run.BackColor=busy?Color.FromArgb(185,40,61):mint;
   run.ForeColor=busy?Color.White:bgColor;
   RefreshPadOffNotice();

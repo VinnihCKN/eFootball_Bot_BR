@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Nefarius.ViGEm.Client;
@@ -30,7 +31,8 @@ partial class Hud {
  // claim! / claim = dentro de um cartão com "Receber tudo" aceso / apagado.
  static string RewardState(Bitmap b){
   if(b.Width!=1280||b.Height!=720)return "";
-  if(Near(b,"caixaRecebeu",522,340,.90,4)&&Blue(b,440,480,840,522)>250)return "got";
+  // com "Alguns itens não foram obtidos" o texto ocupa mais linhas e o título sobe
+  for(int dy=0;dy>=-32;dy-=8)if(Near(b,"caixaRecebeu",522,340+dy,.90,4)&&Blue(b,440,480,840,522)>250)return "got";
   // "Fulano entrou no seu time" (nome em uma ou duas linhas): só tem OK
   if(Near(b,"jogadorNovo",369,477,.88,3)||Near(b,"jogadorNovo",369,504,.88,5))return "joined";
   if(Near(b,"caixaAba",428,44,.90,3)&&White(b,400,56))return Blue(b,311,660,412,686)>40?"inbox!":"inbox";
@@ -94,7 +96,11 @@ partial class Hud {
     }
     if(++presses>70)throw new InvalidOperationException("Prêmios: muitos comandos.");
     Xbox360Button key;
-    if(state=="got"){var shot=Grab(r);var prize=await Task.Run(()=>ReadPrize(shot));NotePrize(prize,shot);got++;claims=0;key=Xbox360Button.A;Log("PREMIOS "+profile.Name+": recebeu tudo ("+(inCard?"Missões":"caixa de entrada")+")");}
+    if(state=="got"){var shot=Grab(r);var prize=await Task.Run(()=>ReadPrize(shot));
+     bool partial=!inCard&&Regex.IsMatch(await ReadBonusText(shot),@"(?i)itens\s+n\S*o\s+foram\s+obtidos");
+     NotePrize(prize,shot);got++;claims=0;key=Xbox360Button.A;
+     if(partial){inboxDone=true;Log("PREMIOS "+profile.Name+": sobrou item na caixa que precisa ser escolhido à mão");Notify(Who()+"📦 Sobrou item na caixa de entrada para você escolher");}
+     Log("PREMIOS "+profile.Name+": recebeu tudo ("+(inCard?"Missões":"caixa de entrada")+")");}
     else if(state=="joined"){presses--;if(++joined>60)throw new InvalidOperationException("Prêmios: muitos avisos de jogador.");key=Xbox360Button.A;}
     else if(state=="inbox!"&&!inboxDone){
      if(++claims>3){Log("PREMIOS a caixa não esvaziou (limite de itens?)");inboxDone=true;key=Xbox360Button.B;}
@@ -137,6 +143,14 @@ partial class Hud {
      if(!inCard)using(var f=Grab(r))Snap(f,"premio-desconhecido");
      if(++back>5){Log("PREMIOS tela desconhecida: não consegui voltar ao menu");return got;}
      known=DateTime.Now;key=Xbox360Button.B;
+     // aviso só com OK não fecha com Voltar
+     if(!inCard)using(var f=Grab(r)){
+      string t=await ReadBonusText(f);if(EscapeKey(f,t)=="X")key=Xbox360Button.A;
+      if(NoClaim(t)){   // sobrou só o que se escolhe à mão: não pede de novo
+       if(!inboxDone){Log("PREMIOS "+profile.Name+": item da caixa precisa ser escolhido à mão");Notify(Who()+"📦 Tem item na caixa de entrada para você escolher");}
+       inboxDone=true;
+      }
+     }
     }
     PadHold(key,90);lastAct=DateTime.Now;last="";
    }

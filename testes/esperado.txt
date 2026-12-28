@@ -70,6 +70,8 @@ menu-dez2026/partida-eventos-primeiro-claro.png|events||
 menu-dez2026/partida-eventos-primeiro.png|events||
 partida-iniciante.png|beginner||
 premios/caixa-cheia.png|+inbox!||close
+premios/caixa-impossivel-pegar.png|||
+premios/caixa-recebeu-parte.png|+got||
 premios/caixa-recebeu-tudo.png|+got||
 premios/caixa-vazia.png|+inbox||close
 premios/campo-completo.png|pause||

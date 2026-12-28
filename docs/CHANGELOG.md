@@ -1,5 +1,20 @@
 # Histórico de mudanças
 
+## 28/12/2026 — 1.86
+
+- Tela desconhecida: o bot tenta sair sozinho antes de reabrir o jogo. Aperta OK só em aviso que tem apenas esse botão e não fala em gastar, contratar ou jogar; nos outros casos usa Voltar. Telas de termos, senha e idade ficam para você.
+- Prêmios: fecha o aviso "Impossível pegar item", que travava a conta, e avisa no Telegram que há item para escolher.
+
+## 28/12/2026 — 1.85
+
+- Prêmios: reconhece o aviso "Recebeu tudo" quando ele diz "Alguns itens não foram obtidos". Antes a conta travava nessa tela. O item que sobra na caixa fica para você escolher, e o bot avisa no Telegram.
+
+## 28/12/2026 — 1.84
+
+- Novo botão **Pegar habilidades**: contrata em Jogador Normal um jogador de preço 0 (nunca goleiro), coloca nele uma habilidade aleatória e repete com um jogador novo até zerar as fichas. Não gasta GP nem a ficha de habilidade selecionada.
+- Pode ser ativado de qualquer menu do jogo: o bot acha o caminho de volta ao menu inicial. Com uma partida em andamento, ele avisa e não mexe.
+- Avisa no Telegram qual jogador pegou qual habilidade e quantas fichas restam. Sem nenhuma ficha, avisa que não tem habilidade disponível.
+
 ## 27/12/2026 — 1.83
 
 - Contratos: fecha o aviso "Contrato selecionado Expira em breve", que travava o bot por 10 minutos e impedia as boxes grátis. O vencimento também vai para o registro e o Telegram. O contrato continua guardado para você escolher.

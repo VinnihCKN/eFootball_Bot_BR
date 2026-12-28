@@ -148,7 +148,7 @@ partial class Hud {
    ForceForeground(h);
    string last="",sentScreen="";int stable=0,commands=0;
    var lastPress=DateTime.MinValue;   // avisos seguidos do mesmo tipo: repete o toque após 1,5 s
-   bool pastIntro=attached;int skips=0;  // abertura: pula até chegar numa tela conhecida (jogo já aberto não tem abertura)
+   DateTime unknownSince=DateTime.Now;bool pastIntro=attached;int skips=0;  // abertura: pula até chegar numa tela conhecida (jogo já aberto não tem abertura)
    bool confirmed=false;int inEvent=0;bool dailyEarly=false;
 
    var watch=Stopwatch.StartNew();int missingWindow=0,notFront=0;
@@ -228,6 +228,13 @@ partial class Hud {
      skips++;lastPress=DateTime.Now;
      bonusInfo.Text=profile.Name+" • Pulando a abertura do jogo";
      continue;
+    }
+    // Aviso desconhecido só com OK, que não fala em gastar nem em termos: confirma depois de 20 s parado nele.
+    if(state!="")unknownSince=DateTime.Now;
+    else if(pastIntro&&(DateTime.Now-unknownSince).TotalSeconds>=20){
+     unknownSince=DateTime.Now;bool ok;
+     using(var f=Grab(r)){ok=EscapeKey(f,text)=="X";Snap(f,"login-desconhecido");}
+     if(ok){Log("DESCONHECIDA no login: OK");Key(88,45,false);continue;}
     }
     if(state==""){bonusInfo.Text=profile.Name+" • Aguardando login ou bônus. Avance manualmente em avisos desconhecidos.";continue;}
     if(stable<2)continue;
