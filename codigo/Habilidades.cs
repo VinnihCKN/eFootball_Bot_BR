@@ -27,6 +27,11 @@ partial class Hud {
    return ReadBonusText(big).Result.Trim();
   }
  }
+ // Texto curto ("Preço"): o OCR lê em uma ampliação e devolve vazio em outra, conforme o PC. Vale a primeira que bater.
+ static bool Says(Bitmap b,Rectangle from,string pattern){
+  foreach(int z in new[]{3,4,2,1,6,5})if(Regex.IsMatch(Zoom(b,from,z),pattern))return true;
+  return false;
+ }
  // Um único algarismo 0 na área: um só desenho, fino, com o meio vazio e os dois lados cheios. dark = tinta escura em fundo claro.
  static bool OnlyZero(Bitmap b,Rectangle a,bool dark){
   int l=9999,r=-1,t=9999,d=-1;
@@ -48,13 +53,35 @@ partial class Hud {
   return -1;
  }
  static bool SkillPlus(Bitmap b){return Blue(b,716,232,756,272)>20&&Blue(b,622,166,648,192)>10;}   // 1º espaço vazio (+) e em foco
+ // Número curto repetido 4 vezes lado a lado ("4" vira "4444"): em alguns PCs o OCR não lê um algarismo sozinho.
+ static int RepeatedNumber(Bitmap b,Rectangle a){
+  int l=9999,r=-1,t=9999,d=-1;
+  for(int y=a.Top;y<a.Bottom;y++)for(int x=a.Left;x<a.Right;x++){var c=b.GetPixel(x,y);if(c.R>120&&c.G>120&&c.B>120){l=Math.Min(l,x);r=Math.Max(r,x);t=Math.Min(t,y);d=Math.Max(d,y);}}
+  if(r<0)return -1;
+  int w=r-l+1,h=d-t+1;var votes=new Dictionary<int,int>();
+  using(var row=new Bitmap(4*(w+3)+8,h+8)){
+   using(var g=Graphics.FromImage(row)){g.Clear(b.GetPixel(a.X,a.Y));for(int i=0;i<4;i++)g.DrawImage(b,new Rectangle(4+i*(w+3),4,w,h),new Rectangle(l,t,w,h),GraphicsUnit.Pixel);}
+   for(int z=1;z<=5;z++){
+    var s=Regex.Replace(Zoom(row,new Rectangle(0,0,row.Width,row.Height),z),@"\s","");int n;
+    if(!Regex.IsMatch(s,@"^(\d{1,3})\1\1\1$")||!int.TryParse(s.Substring(0,s.Length/4),out n))continue;
+    int v;votes.TryGetValue(n,out v);votes[n]=v+1;if(v+1>=2)return n;
+   }
+  }
+  return -1;
+ }
+ // Há um número no lugar das fichas aleatórias e ele não é 0 (o 0 é visto pelo desenho, sem OCR).
+ static bool SomeTokens(Bitmap b){
+  var a=new Rectangle(918,42,60,30);int n=0;
+  for(int y=a.Top;y<a.Bottom;y++)for(int x=a.Left;x<a.Right;x++)if(White(b,x,y))n++;
+  return n>=12&&n<400&&!OnlyZero(b,a,false);
+ }
  // Fichas aleatórias, a verde da direita no alto do Treino de habilidade. -1 = não deu para ler.
  static int SkillTokens(Bitmap b){
   var votes=new Dictionary<int,int>();
   if(OnlyZero(b,new Rectangle(918,42,60,30),false))return 0;
   for(int z=2;z<=5;z++){int n;var t=Regex.Replace(Zoom(b,new Rectangle(916,40,84,32),z),@"[\s.,]","");
    if(Regex.IsMatch(t,@"^\d{1,4}$")&&int.TryParse(t,out n)){int v;votes.TryGetValue(n,out v);votes[n]=v+1;if(v+1>=2)return n;}}
-  return -1;
+  return RepeatedNumber(b,new Rectangle(918,42,60,30));
  }
  static string SkillPosition(Bitmap b){   // "SA", "GO"… grande, na página do jogador
   string best="";
@@ -74,8 +101,36 @@ partial class Hud {
   for(int i=1;i<=a.Length;i++)for(int j=1;j<=b.Length;j++)d[i,j]=Math.Min(Math.Min(d[i-1,j],d[i,j-1])+1,d[i-1,j-1]+(a[i-1]==b[j-1]?0:1));
   return d[a.Length,b.Length]<=2;
  }
+ // Explicação que o jogo mostra na primeira visita a uma tela ("Contrate um Jogador Normal"): folha clara de cima a baixo,
+ // escuro dos lados e um só botão azul no pé. Só vale se o botão disser Continuar, Próximo, OK ou Fechar. B não fecha.
+ static bool Tutorial(Bitmap b){
+  if(b.Size!=new Size(1280,720))return false;
+  Func<int,int,bool> sheet=(x,y)=>{var c=b.GetPixel(x,y);return c.R>215&&c.R<242&&Math.Abs(c.R-c.G)<8&&Math.Abs(c.G-c.B)<8;};
+  foreach(int x in new[]{230,400,880,1050})foreach(int y in new[]{4,30,620,714})if(!sheet(x,y))return false;
+  foreach(int x in new[]{240,1040})for(int y=640;y<710;y+=10)if(!sheet(x,y))return false;   // nenhum outro botão ao lado
+  foreach(int x in new[]{215,1065})foreach(int y in new[]{4,714}){var c=b.GetPixel(x,y);if(c.R>140)return false;}
+  int blue=0,all=0;
+  for(int y=652;y<694;y+=4)for(int x=434;x<846;x+=6){all++;var c=b.GetPixel(x,y);if(c.B>200&&c.R<90)blue++;}
+  if(blue<all*7/10)return false;
+  for(int z=2;z<=4;z++)if(Regex.IsMatch(Zoom(b,new Rectangle(540,654,200,38),z),@"(?i)^\W*(continuar|pr[oó]ximo|ok|fechar)\W*$"))return true;
+  return false;
+ }
+ // Explicação em outro formato: um botão azul no meio que diga Continuar ou Próximo, sem escolha nem gasto no texto.
+ static bool TutorialStep(Bitmap b,string t){
+  if(b.Size!=new Size(1280,720)||t.Contains("?")||Regex.IsMatch(t,@"(?i)cancelar|comprar|pagar|pagamento|gastar|pre[cç]o|termos|aceit|excluir|dispensar"))return false;
+  int run=0;
+  for(int y=300;y<=716;y+=2){
+   int n=0;if(y<716)for(int x=520;x<=760;x+=8){var c=b.GetPixel(x,y);if(c.B>200&&c.R<90)n++;}
+   if(n>=19){run+=2;continue;}   // 31 pontos; as letras brancas tapam alguns
+   if(run>=30&&run<=70)for(int z=2;z<=4;z++)
+    if(Regex.IsMatch(Zoom(b,new Rectangle(540,y-run,200,run),z),@"(?i)^\W*(continuar|pr[oó]ximo)\W*$"))return true;
+   run=0;
+  }
+  return false;
+ }
  // Tela do caminho. Vazio = desconhecida.
  static string SkillScreen(Bitmap b,string t){
+  if(Tutorial(b))return "tutorial";   // antes das outras: o texto da explicação pode citar qualquer uma delas
   if(Regex.IsMatch(t,@"(?i)confirma\S*\s+de\s+pagamento"))return "pay";
   if(Regex.IsMatch(t,@"(?i)recebido:"))return "hired";
   if(Regex.IsMatch(t,@"(?i)realizar\s+sess"))return "session";
@@ -92,7 +147,7 @@ partial class Hud {
   if(Regex.IsMatch(t,@"(?i)capacidade")&&Regex.IsMatch(t,@"(?i)jogadores\s+adicionais|n[ií]vel"))return "players";
   if(Regex.IsMatch(t,@"(?i)detalhes\s+do\s+produto")&&Regex.IsMatch(t,@"(?i)contratar"))return "offer";
   if(Regex.IsMatch(t,@"(?i)op\S*\s+de\s+jogador"))return Regex.IsMatch(t,@"(?i)pr[oó]ximo")?"next":"player";
-  return "";
+  return TutorialStep(b,t)?"tutorial":"";
  }
  // Aviso verde da habilidade aprendida: gramado nas quatro pontas e o OK branco.
  static bool SkillLearned(Bitmap b){
@@ -152,7 +207,7 @@ partial class Hud {
  sealed class SkillStop:Exception{public SkillStop(string m):base(m){}}
  int SkillLoop(IntPtr h,int limit,CancellationToken token){
   int learned=0,tokens=-1,lost=0,backs=0,steps=0,rights=0,downs=0,again=0,menu=0;
-  string hired="",offered="",state="",seen="";bool paid=false,spent=false,done=false,sorted=false;
+  string hired="",offered="",state="",seen="";bool paid=false,spent=false,done=false,turned=false;int sorts=0;
   var refused=new HashSet<string>();
   var cycle=Stopwatch.StartNew();var since=Stopwatch.StartNew();
   Action<Xbox360Button,int> press=(k,ms)=>{token.ThrowIfCancellationRequested();PadHold(k,90);Thread.Sleep(ms);};
@@ -170,7 +225,7 @@ partial class Hud {
      if(state!="menu"){state="menu";since.Restart();menu=0;}
      if(done){
       if(spent){learned++;Log("HABILIDADES "+learned+" feita(s), restam "+tokens+" ficha(s)");}
-      done=spent=paid=false;hired=offered=seen="";
+      done=spent=paid=false;sorts=0;hired=offered=seen="";
       cycle.Restart();steps=0;
      }
      backs=lost=0;
@@ -187,6 +242,11 @@ partial class Hud {
     if(now!=state){state=now;since.Restart();again=0;}
     if(now=="wait"){Thread.Sleep(600);continue;}
     if(now!="")lost=0;
+    if(now=="tutorial"){
+     if(++again>20)throw new SkillStop("Uma explicação do jogo não fechou.");
+     if(again==1){Log("HABILIDADES seguindo a explicação do jogo: "+(text.Length>60?text.Substring(0,60):text));Snap(b,"habilidade-explicacao");}
+     press(Xbox360Button.A,1500);continue;
+    }
     if(now=="contracts"){
      if(hired!=""||done){press(Xbox360Button.B,1800);continue;}
      string on=ContractCard(b);
@@ -198,8 +258,9 @@ partial class Hud {
     if(now=="sort"){
      int row=WhiteRow(b,1000,130,340,28);
      if(row<0){Thread.Sleep(500);continue;}
-     if(!Regex.IsMatch(Zoom(b,new Rectangle(696,row-16,300,32),3),@"(?i)pre[cç]o")){if(++again>8)throw new SkillStop("Não achei Preço em Ordenar.");press(Xbox360Button.Down,600);continue;}
-     if(!SortUp(b)){if(++again>8)throw new SkillStop("Não consegui ordenar pelo menor preço.");press(Xbox360Button.Y,700);continue;}
+     if(!Says(b,new Rectangle(696,row-16,300,32),@"(?i)pre[cç]o")){if(++again>8)throw new SkillStop("Não achei Preço em Ordenar.");press(Xbox360Button.Down,600);continue;}
+     if(sorts==2){if(!turned){turned=true;press(Xbox360Button.Y,700);continue;}}
+     else if(!SortUp(b)){if(++again>8)throw new SkillStop("Não consegui ordenar pelo menor preço.");press(Xbox360Button.Y,700);continue;}
      press(Xbox360Button.A,2000);continue;
     }
     if(now=="market"){
@@ -208,8 +269,10 @@ partial class Hud {
      if(row<0){Thread.Sleep(500);if(++again>20)throw new SkillStop("Lista de jogadores sem foco.");continue;}
      if(!OnlyZero(b,new Rectangle(980,row-16,120,34),true)){
       if(++again<3){Thread.Sleep(500);continue;}   // pode ser a animação da linha
-      if(sorted)throw new SkillStop("Não há jogador de linha com preço 0.");
-      sorted=true;press(Xbox360Button.X,1500);continue;
+      // ainda no mais caro: volta em Ordenar. Na 2ª vez inverte a ordem com Y mesmo que a seta pareça certa.
+      if(sorts>=3)throw new SkillStop("Não há jogador de linha com preço 0.");
+      sorts++;turned=false;if(sorts>1)Log("HABILIDADES o primeiro da lista não tem preço 0: ordenando de novo");
+      press(Xbox360Button.X,1500);continue;
      }
      string name=BoxText(b,new Rectangle(316,row-30,420,34)),pos=Regex.Replace(Zoom(b,new Rectangle(192,row-14,34,18),6).ToUpperInvariant(),@"[^A-Z0-9]","");
      if(pos=="GO"||pos=="G0"||refused.Contains(Letters(name))){
@@ -278,12 +341,12 @@ partial class Hud {
      int row=WhiteRow(b,1100,130,560,28);
      if(row<0){if(++again>12)throw new SkillStop("Opções de jogador sem foco.");Thread.Sleep(400);continue;}
      // confere o nome da linha em foco: nesta lista também existe "Dispensar"
-     if(Regex.IsMatch(Zoom(b,new Rectangle(696,row-16,300,32),3),@"(?i)^treino\s+de\s+habilidade")){press(Xbox360Button.A,1800);continue;}
+     if(Says(b,new Rectangle(696,row-16,300,32),@"(?i)^treino\s+de\s+habilidade")){press(Xbox360Button.A,1800);continue;}
      if(++again>12)throw new SkillStop("Não achei Treino de habilidade.");
      press(Xbox360Button.Down,500);continue;
     }
     if(now=="training"){
-     if(done){int left=SkillTokens(b);if(left>=0)tokens=left;press(Xbox360Button.B,1500);if(++again>8)throw new SkillStop("O Treino de habilidade não fechou.");continue;}
+     if(done){int left=SkillTokens(b);if(left>=0)tokens=left;else if(SomeTokens(b))tokens=Math.Max(1,tokens);press(Xbox360Button.B,1500);if(++again>8)throw new SkillStop("O Treino de habilidade não fechou.");continue;}
      if(hired==""){press(Xbox360Button.B,1500);continue;}
      if(spent){if(++again>20)throw new SkillStop("O treino não respondeu.");Thread.Sleep(500);continue;}
      int n=SkillTokens(b);
@@ -291,7 +354,8 @@ partial class Hud {
      if(n>=0){
       if(tokens>=0&&n!=tokens)Log("HABILIDADES fichas na tela: "+n+" • esperava "+tokens);
       tokens=n;
-     }
+     }else if(SomeTokens(b)){Log("HABILIDADES há fichas, mas não li quantas");tokens=Math.Max(1,tokens);}
+     if(tokens<0){lastThumb=null;Snap(b,"habilidade-fichas");Log("HABILIDADES texto na tela: "+text);}
      if(tokens<0)throw new SkillStop("Não consegui ler quantas fichas aleatórias há.");
      if(tokens==0){done=true;press(Xbox360Button.B,1500);continue;}   // nenhuma ficha: sai até o menu e avisa
      if(!SkillPlus(b)){if(++again<6){Thread.Sleep(500);continue;}throw new SkillStop(hired+" já tem habilidade adicional: não gastei a ficha.");}

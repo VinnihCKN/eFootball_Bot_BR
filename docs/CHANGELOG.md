@@ -1,5 +1,22 @@
 # Histórico de mudanças
 
+## 28/12/2026 — 1.94
+
+- Pegar habilidades: se depois de ordenar por Preço o primeiro da lista ainda for um jogador caro, o bot volta em Ordenar e inverte a ordem com o Y, para o mais barato vir primeiro. Antes ele desistia na primeira tentativa.
+
+## 28/12/2026 — 1.93
+
+- Pegar habilidades: acha a opção Preço em Ordenar também nos PCs em que o Windows não lia essa palavra curta.
+- Pegar habilidades: lê a quantidade de fichas quando ela tem um algarismo só. Se mesmo assim não conseguir ler, mas vir que não é 0, continua usando as fichas em vez de parar.
+
+## 28/12/2026 — 1.92
+
+- Pegar habilidades: tenta por mais tempo ler quantas fichas aleatórias a conta tem. Se mesmo assim não conseguir, guarda uma captura da tela na pasta `logs` para o erro ser corrigido.
+
+## 28/12/2026 — 1.91
+
+- Pegar habilidades: quando o jogo mostra uma explicação na primeira visita a uma tela (por exemplo, "Contrate um Jogador Normal"), o bot aperta Continuar em cada passo até o fim e segue pegando as habilidades. Antes ele tentava voltar, a explicação não fechava e a conta parava ali.
+
 ## 28/12/2026 — 1.90
 
 - Ao abrir, aparece na hora uma janelinha "Abrindo o eFootball Bot" com barra em movimento, até o painel surgir. Ela também fica na tela enquanto uma versão nova é baixada e instalada.

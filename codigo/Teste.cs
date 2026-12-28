@@ -19,6 +19,7 @@ partial class Hud {
     login=t.Wait(15000)?t.Result[0]:NoOcr;
    }catch(AggregateException){login=NoOcr;}
    string prize=RewardState(b);   // telas de prêmios: "evento+prêmio"
+   if(prize==""&&Read(b)==""&&Tutorial(b))prize="explicação";
    return Read(b)+(prize!=""?"+"+prize:"")+"|"+DailyState(b)+"|"+login;
   }
  }
