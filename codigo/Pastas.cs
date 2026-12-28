@@ -44,11 +44,13 @@ partial class Hud {
 // precisa saber disso antes de carregar qualquer parte da Hud.
 static class Inicio {
  [STAThread]static int Main(string[] args){
+  if(args.Length>0&&args[0]=="carregando")return Carregando.RunCopy(args);
+  if(args.Length==0&&!Carregando.Start())return 0;   // já está abrindo: não abre outro
   AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{
    var dll=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"bibliotecas",new AssemblyName(e.Name).Name+".dll");
    return File.Exists(dll)?Assembly.LoadFrom(dll):null;
   };
-  return Open(args);
+  try{return Open(args);}finally{Carregando.Finish();}
  }
  [MethodImpl(MethodImplOptions.NoInlining)]static int Open(string[] args){
   if(args.Length==0||args[0]!="guard")Hud.MoveOldFiles();

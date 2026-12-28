@@ -10,7 +10,7 @@ Com o bot fechado, copie os arquivos locais de contas, coletas, eventos, nível 
 
 ![Painel do bot com prévia do campo, contadores e controles](prints/hud.png)
 
-A etapa atual indica como começar. Para o login diário, feche o jogo e selecione as contas. Para executar apenas o evento semanal, abra o jogo em janela de 1280 × 720. A transmissão aparece durante o evento em mini tela.
+A etapa atual indica como começar. Feche o jogo, selecione as contas e marque as tarefas: Login diário, Evento semanal e Pegar habilidades funcionam sozinhas ou juntas. A transmissão aparece durante o evento em mini tela.
 
 [Ver mudanças e resultados dos testes](CHANGELOG.md)
 

@@ -107,6 +107,28 @@ partial class Hud {
   return (d!=null?DoneText(d):"")+(d!=null&&e!=null?"\n":"")+(e!=null?EventsText(e):"");
  }
  bool diaryFailed;
+ // O que falta na conta: {login, eventos, habilidades}. Cada tarefa só conta se estiver marcada.
+ // Só com Pegar habilidades marcado, entra sempre: podem ter chegado fichas novas depois da última vez.
+ static bool[] Pending(bool daily,bool weekly,bool skills,bool loginDone,bool eventsDone,bool skillsDone){
+  return new[]{daily&&!loginDone,weekly&&!eventsDone,skills&&(!skillsDone||!daily&&!weekly)};
+ }
+ // Resultado mostrado na conta quando o login diário não está marcado.
+ string TaskResult(string key){
+  var t=new List<string>();string e=weeklyBox.Checked?EventsDone(key):null;
+  if(e!=null)t.Add(EventsText(e));
+  if(skillBox.Checked)t.Add(report.Skills.StartsWith("Parou")?"Habilidades: parou":"✓ Habilidades: "+skillsGot.Count);
+  return t.Count>0?string.Join("\n",t):"Concluída";
+ }
+ // Partida em andamento no jogo que já estava aberto.
+ async Task<bool> MatchRunning(){
+  foreach(var n in new[]{"eFootball","PesConsole-Shipping_console_wgd_Master"})
+   foreach(var p in Process.GetProcessesByName(n))using(p){
+    var h=p.MainWindowHandle;if(h==IntPtr.Zero)continue;
+    ForceForeground(h);PanelBehind(h);await Task.Delay(800);
+    try{using(var b=Grab(Area(h))){string k=Read(b);return k=="field"||k=="map"||k=="interval";}}catch{return false;}
+   }
+  return false;
+ }
  void BuildBonusControls(Panel page){
   bonusInfo=Txt(page,"Feche o eFootball antes de iniciar. A troca de conta reinicia a Steam.",20,347,504,61,10,FontStyle.Regular,dim);
   bonusSummary=Txt(page,"",20,413,504,66,10,FontStyle.Bold,mint);
@@ -121,7 +143,7 @@ partial class Hud {
  void CancelDaily(){
   if(!bonusBusy)return;
   bonusCancel.Cancel();
-  if(running)Stop("Parado","Coleta cancelada.");
+  if(running)Stop("Parado","Fila cancelada.");
   bonusInfo.Text="Cancelando a fila…";
  }
  List<Profile> SelectedBonus(){
@@ -132,7 +154,7 @@ partial class Hud {
   var n=SelectedBonus().Count;
   bonusSummary.Text=bonusBusy?"Fila ativa • clique em Desativar para parar":
    (n==0?"Nenhuma conta selecionada":n==1?"1 conta selecionada":n+" contas selecionadas")+
-   "\nMarque Login diário e clique em Ativar.";
+   "\nMarque as tarefas no Painel e clique em Ativar.";
  }
  static bool AnyProcess(string name){
   bool open=false;foreach(var p in Process.GetProcessesByName(name))using(p)open|=Alive(p);return open;
@@ -143,7 +165,7 @@ partial class Hud {
  async void StartBonus(){
   bool noPrompt=autoConfirm;autoConfirm=false;
   if(bonusBusy||running){
-   bonusInfo.Text=running?"Desative os eventos antes da coleta.":"Coleta já em andamento.";return;
+   bonusInfo.Text=running?"Desative os eventos antes de começar.":"A fila já está em andamento.";return;
   }
   var queue=SelectedBonus();
   if(queue.Count==0)return;
@@ -155,15 +177,19 @@ partial class Hud {
    if(adopted==null){bonusInfo.Text="Feche o eFootball antes de iniciar: o jogo aberto não é de uma conta marcada.";return;}
    queue.Remove(adopted);queue.Insert(0,adopted);
    Log("BONUS jogo já aberto na conta "+adopted.Name+": continuando desse jogo");
+   if(!dailyBox.Checked&&!weeklyBox.Checked&&await MatchRunning()){   // só habilidades: não abandona a partida
+    adopted=null;bonusInfo.Text="Há uma partida em andamento. Termine a partida e ative de novo.";
+    stage.Text="Partida em andamento";info.Text=bonusInfo.Text;return;
+   }
   }
   bool switchSteam=queue.Any(p=>p.Platform!="XBOX"&&!SteamConnected(p));
-  if(switchSteam&&!noPrompt&&MessageBox.Show(this,"Para trocar de conta, a coleta fecha e reabre a Steam. Salve outros jogos e aguarde o fim dos downloads. A última conta usada ficará ativa. Continuar?","Coletar bônus",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)return;
-  if(running||(adopted==null&&!attachOpen&&GameAlreadyOpen()))return;
+  if(switchSteam&&!noPrompt&&MessageBox.Show(this,"Para trocar de conta, o bot fecha e reabre a Steam. Salve outros jogos e aguarde o fim dos downloads. A última conta usada ficará ativa. Continuar?","Trocar de conta",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)return;
+  if(running||bonusBusy||(adopted==null&&!attachOpen&&GameAlreadyOpen()))return;   // clicado de novo enquanto conferia o jogo aberto
   bonusBusy=true;bonusCancel=new CancellationTokenSource();
   var token=bonusCancel.Token;
   accountRows.Enabled=refreshAccounts.Enabled=false;
-  UpdateRunButton();stage.Text="Login diário";status.Text="●  Login diário";status.ForeColor=mint;
-  UpdateBonusLabel();accountTime.Text="Coleta em andamento • deixe o jogo em primeiro plano";
+  UpdateRunButton();stage.Text="Fila de contas";QueueStatus();Log("BONUS tarefas: "+TasksText());
+  UpdateBonusLabel();accountTime.Text="Fila em andamento • deixe o jogo em primeiro plano";
   foreach(var p in queue)ShowBonusResult(p,"Na fila");
   Profile current=null;reports.Clear();
   int finished=0,confirmed=0;
@@ -177,14 +203,12 @@ partial class Hud {
     Log("BONUS ▶ conta "+(finished+failed+1)+"/"+queue.Count+": "+p.Platform.Split(' ')[0]+" "+p.Name);
     try{
     string prefix=(finished+1)+"/"+queue.Count+" • "+name;
-    // Pula a conta só se não falta nada: login do dia feito (vira às 23h) e, com Evento semanal
-    // marcado, os eventos desta semana também (viram dom 23h / qui 8h).
-    string doneAt=DoneToday(p.Key);
-    bool eventsLeft=weeklyBox.Checked&&EventsDone(p.Key)==null;
-    bool skillsLeft=skillBox.Checked&&!SkillsDoneToday(p.Key);   // fichas ainda não conferidas hoje nesta conta
-    if(doneAt!=null&&!eventsLeft&&!skillsLeft){
+    // Pula a conta só se não falta nada das tarefas marcadas: login do dia (vira às 23h), eventos
+    // desta semana (viram dom 23h / qui 8h) e fichas de habilidade ainda não conferidas hoje.
+    var left=Pending(dailyBox.Checked,weeklyBox.Checked,skillBox.Checked,DoneToday(p.Key)!=null,EventsDone(p.Key)!=null,SkillsDoneToday(p.Key));
+    if(!left[0]&&!left[1]&&!left[2]){
      ShowBonusResult(p,DoneSummary(p.Key));skipped++;report.Skipped=true;
-     Log("BONUS ⏭ "+p.Name+": já coletada hoje às "+doneAt+(weeklyBox.Checked?" e eventos da semana feitos":""));
+     Log("BONUS ⏭ "+p.Name+": nada a fazer em "+TasksText());
      if(p==adopted){adopted=null;await CloseGameAfterError(token);}   // nada a fazer nesse jogo: libera para a próxima conta
      continue;
     }
@@ -232,12 +256,16 @@ partial class Hud {
      }
     }
     if(ok)confirmed++;
-    if(!diaryFailed)ShowBonusResult(p,DoneSummary(p.Key)??"Login feito");   // null: o dia virou durante os eventos
+    if(!dailyBox.Checked)ShowBonusResult(p,TaskResult(p.Key));
+    else if(!diaryFailed)ShowBonusResult(p,DoneSummary(p.Key)??"Login feito");   // null: o dia virou durante os eventos
     else ShowBonusResult(p,ok?"Bônus confirmado":"Login sem confirmação");
     current=null;report.Done=true;
     finished++;
+    if(!dailyBox.Checked)Log("BONUS ✓ "+p.Name+": "+TasksText()+" encerrado");   // eventos e habilidades já avisam sozinhos
+    else{
     Log("BONUS ✓ "+p.Name+": "+(ok?"bônus confirmado":"login feito, bônus sem confirmação"));
     Notify("["+p.Name+"] "+(ok?"🎁 Bônus de login coletado":"🎁 Login do dia feito (bônus sem confirmação na tela)"));
+    }
     }catch(OperationCanceledException){throw;}
     catch(Exception ex){
      // Erro nesta conta não para a fila: fecha o jogo que ficou aberto e segue para a próxima.
@@ -250,10 +278,12 @@ partial class Hud {
     }
     if(errorPending){errorPending=false;await CloseGameAfterError(token);}
    }
-   bonusInfo.Text="Logins concluídos: "+finished+"   •   Bônus confirmados: "+confirmed+(failed>0?"   •   Com erro: "+failed:"")+(skipped>0?"   •   Já coletadas hoje: "+skipped:"")+"\nSem confirmação visual: "+(finished-confirmed)+".";
+   if(!dailyBox.Checked)bonusInfo.Text=TasksText()+"\nContas concluídas: "+finished+(failed>0?"   •   Com erro: "+failed:"")+(skipped>0?"   •   Já em dia: "+skipped:"");
+   else bonusInfo.Text="Logins concluídos: "+finished+"   •   Bônus confirmados: "+confirmed+(failed>0?"   •   Com erro: "+failed:"")+(skipped>0?"   •   Já coletadas hoje: "+skipped:"")+"\nSem confirmação visual: "+(finished-confirmed)+".";
    queueDone=true;
-   SendSummary("🏁 Fila encerrada • Logins: "+finished+" • Bônus confirmados: "+confirmed+(failed>0?" • Com erro: "+failed:"")+(skipped>0?" • Já feitas hoje: "+skipped:""));
-  }catch(OperationCanceledException){bonusInfo.Text="Coleta cancelada. Logins concluídos: "+finished+". O jogo aberto fica sob seu controle.";}
+   if(!dailyBox.Checked)SendSummary("🏁 Fila encerrada • "+TasksText()+" • Contas concluídas: "+finished+(failed>0?" • Com erro: "+failed:"")+(skipped>0?" • Já em dia: "+skipped:""));
+   else SendSummary("🏁 Fila encerrada • Logins: "+finished+" • Bônus confirmados: "+confirmed+(failed>0?" • Com erro: "+failed:"")+(skipped>0?" • Já feitas hoje: "+skipped:""));
+  }catch(OperationCanceledException){bonusInfo.Text="Fila cancelada. Contas concluídas: "+finished+". O jogo aberto fica sob seu controle.";}
    catch(Exception ex){bonusInfo.Text=name+" • "+ex.Message;}
   finally{
    if(current!=null)ShowBonusResult(current,token.IsCancellationRequested?"Cancelada":"Interrompida");
@@ -263,7 +293,7 @@ partial class Hud {
    status.Text="●  Parado";status.ForeColor=dim;stage.Text="Fila encerrada";info.Text=bonusInfo.Text;
    UpdateRunButton();
    UpdateBonusLabel();RefreshAccounts();
-   if(queueDone)ShutdownIfAsked("Login diário");
+   if(queueDone)ShutdownIfAsked(TasksText());
   }
  }
  // "eFootball Bot.exe login": espera as contas carregarem e inicia o login diário das contas marcadas.

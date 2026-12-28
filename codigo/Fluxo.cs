@@ -538,12 +538,13 @@ partial class Hud {
   }
   if(args.Length>0&&args[0]=="test")return TestScreens(args.Length>1&&args[1]=="gravar");
   if(args.Length==0 && Hud.UpdateBeforeOpen())return 0;
-  try{var app=new Hud{autoStarted=args.Length>0};if(args.Length==1&&args[0]=="go")app.Shown+=(s,e)=>app.StartRun();
+  Carregando.Say("Abrindo o painel…");
+  try{var app=new Hud{autoStarted=args.Length>0};app.Shown+=(s,e)=>{if(args.Length==0)app.Activate();Carregando.Finish();};if(args.Length==1&&args[0]=="go")app.Shown+=(s,e)=>app.StartRun();
    if(args.Length==1&&args[0]=="desligar-teste"){app.shutdownTest=true;app.Shown+=(s,e)=>{app.shutdownBox.Checked=true;app.ShutdownIfAsked("Teste");};}
    if(args.Length==1&&args[0]=="controle-teste"){app.padDriverTest=true;app.autoStarted=false;}   // mostra o aviso do ViGEmBus sem instalar nada
    if(args.Length>=1&&args[0]=="login"){app.attachOpen=Array.IndexOf(args,"continuar")>0;app.Shown+=(s,e)=>app.AutoLogin(Array.IndexOf(args,"eventos")>0);}
    int skills;if(args.Length>=1&&args[0]=="habilidades"){int max=args.Length>1&&int.TryParse(args[1],out skills)?skills:SkillMax;app.Shown+=async(s,e)=>{await System.Threading.Tasks.Task.Delay(2500);app.StartSkills(max);};}   // "habilidades N": pega N e para
-   Application.Run(app);return 0;}catch(Exception ex){MessageBox.Show(ex.Message);return 1;}
+   Application.Run(app);return 0;}catch(Exception ex){Carregando.Finish();MessageBox.Show(ex.Message);return 1;}
  }
 }
 

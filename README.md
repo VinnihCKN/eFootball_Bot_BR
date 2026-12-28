@@ -28,9 +28,12 @@ Com o bot aberto, você acompanha e controla tudo pelo navegador de qualquer apa
 |---|---|---|
 | **Login diário** | Entra em cada conta marcada, pega o bônus de login, faz o Jogo diário, recolhe os prêmios e gira as boxes grátis | Uma vez por dia. O dia do jogo vira às 23h |
 | **Evento semanal** | Joga os eventos contra a IA até terminar a lista | Eventos novos no domingo às 23h e na quinta às 8h |
-| **Login diário + Evento semanal** | Faz tudo acima em cada conta. Também joga partidas extras da campanha e o Primeiro Campo | Cada parte segue o seu horário |
+| **Pegar habilidades** | Entra em cada conta marcada e usa as fichas de habilidade aleatória até acabarem | Sozinha, toda vez que você ativar. Com as outras, uma vez por dia |
+| **Login diário + Evento semanal** | Além das duas tarefas, joga partidas extras da campanha e o Primeiro Campo | Cada parte segue o seu horário |
 | **Mini tela** | Durante os eventos, o jogo roda fora do monitor e sem som, com a imagem no painel | Enquanto o evento estiver rodando |
 | **Desligar o PC ao concluir tudo** | Desliga o PC no fim, com 60 segundos para cancelar | Sempre abre desmarcado |
+
+Login diário, Evento semanal e Pegar habilidades são independentes: marque uma, duas ou as três. Em cada conta, o bot faz só o que estiver marcado, nesta ordem: login, eventos, habilidades. O bônus de login aparece sozinho quando o jogo abre, então ele é recebido em qualquer opção. O Jogo diário, os prêmios e as boxes só são feitos com *Login diário* marcado.
 
 Os horários são os do Brasil (Brasília) e estão fixos no código.
 
@@ -38,17 +41,18 @@ Os horários são os do Brasil (Brasília) e estão fixos no código.
 
 A fila começa pela conta Steam que já está conectada, passa pelas outras da Steam e termina na do Xbox. Em cada conta, o bot segue esta ordem:
 
-1. **Confere se falta algo.** Se o login de hoje já foi feito e não há eventos pendentes, pula a conta.
+1. **Confere se falta algo.** Se as tarefas marcadas já foram feitas, pula a conta. Só com *Pegar habilidades* marcado, entra sempre.
 2. **Troca de conta.** Na Steam, fecha e reabre o programa na conta certa. Só funciona com contas em que a Steam lembra a senha. O bot não pede nem guarda senhas. No Xbox, só confere se a conta conectada é a esperada.
 3. **Abre o jogo** em janela de 1280 × 720. Se abrir em outro tamanho, ajusta no configurador do jogo.
 4. **Passa pela abertura e pega o bônus de login.** Fecha notícias, avisos e ofertas. Não aceita termos de uso nem confirma compras: nesses casos, espera por você.
-5. **Faz o Jogo diário**, se o ícone tiver a bolinha vermelha.
-6. **Recolhe os prêmios** da caixa de entrada e das Missões.
-7. **Joga os eventos**, se *Evento semanal* estiver marcado e a lista ainda não foi concluída. Depois recolhe os prêmios de novo.
-8. **Joga partidas extras** da Central da Campanha, até 3 por conta em cada rodada, e recolhe o que liberou. Só com *Evento semanal* marcado.
-9. **Joga o Primeiro Campo**, se houver adversário liberado. Só com *Evento semanal* marcado.
-10. **Gira as boxes grátis** em Contratos.
-11. **Fecha o jogo** e vai para a próxima conta.
+5. **Faz o Jogo diário**, se o ícone tiver a bolinha vermelha. Só com *Login diário* marcado.
+6. **Recolhe os prêmios** da caixa de entrada e das Missões. Só com *Login diário* marcado.
+7. **Joga os eventos**, se *Evento semanal* estiver marcado e a lista ainda não foi concluída. Com *Login diário* marcado, recolhe os prêmios de novo.
+8. **Joga partidas extras** da Central da Campanha, até 3 por conta em cada rodada, e recolhe o que liberou. Só com *Login diário* e *Evento semanal* marcados.
+9. **Joga o Primeiro Campo**, se houver adversário liberado. Só com *Login diário* e *Evento semanal* marcados.
+10. **Gira as boxes grátis** em Contratos. Só com *Login diário* marcado.
+11. **Pega as habilidades**, se *Pegar habilidades* estiver marcado.
+12. **Fecha o jogo** e vai para a próxima conta.
 
 Se uma conta der erro, o bot registra, fecha o jogo e segue para a próxima.
 
@@ -80,7 +84,9 @@ Na caixa de entrada, o bot aperta "Receber tudo" e tenta ler quanto entrou de GP
 
 Em Contratos, o bot gira somente as boxes pagas com **contrato aleatório**, até 30 por conta em cada rodada. Antes de confirmar, ele lê a tela de pagamento. Se aparecer moeda, GP, contrato selecionado ou contrato direto, volta sem confirmar.
 
-A chave **Pegar habilidades**, abaixo de Evento semanal, faz isso em cada conta marcada depois dos eventos: usa as fichas de habilidade aleatória até acabarem. O botão de mesmo nome faz o mesmo na hora, na conta que está aberta. Para cada ficha, o bot contrata um jogador normal de preço 0 que não seja goleiro, faz o Treino de habilidade nele e avisa no Telegram o que saiu. Ele para quando as fichas acabam. Só confirma a contratação se o preço na tela for 0.
+### Habilidades
+
+A chave **Pegar habilidades** usa as fichas de habilidade aleatória de cada conta marcada até acabarem. Sozinha, o bot entra na conta só para isso. Com as outras tarefas, é a última. O botão de mesmo nome faz o mesmo na hora, na conta que está aberta. Para cada ficha, o bot contrata um jogador normal de preço 0 que não seja goleiro, faz o Treino de habilidade nele e avisa no Telegram o que saiu. Ele para quando as fichas acabam. Só confirma a contratação se o preço na tela for 0.
 
 Quando vem um jogador de nota 90 ou mais, ou uma carta especial, ele avisa na hora pelo Telegram.
 
@@ -223,9 +229,9 @@ Um controle de verdade ligado no PC, como o do PS5 ou do Xbox, entra em conflito
 
 O bot lembra disso no painel e na página do celular, mas não detecta se há um controle ligado.
 
-### Só os eventos, sem a coleta
+### Só os eventos ou só as habilidades
 
-Para jogar só os eventos, desmarque *Login diário* e abra o jogo em janela de 1280 × 720 antes de ativar.
+Deixe marcada só a tarefa que você quer e ative. O bot abre o jogo em cada conta marcada, faz só ela e passa para a próxima. Se nenhuma conta estiver marcada, ele usa o jogo que já estiver aberto em janela de 1280 × 720.
 
 ### Usar o PC enquanto o bot trabalha
 
@@ -286,6 +292,7 @@ Os arquivos `.cs` ficam na pasta `codigo`:
 | `Controle.cs` | Verificação e instalação do ViGEmBus |
 | `Remoto.cs`, `Telegram.cs`, `Resumo.cs` | Página do navegador, avisos e resumo |
 | `Pastas.cs` | Início do programa e lugar de cada arquivo |
+| `Carregando.cs` | Janelinha de carregamento ao abrir |
 | `Atualizar.cs`, `Versao.cs`, `iniciar.cmd`, `compilar.cmd` | Atualização, versão e compilação |
 | `Teste.cs`, `testes/` | Teste automático do reconhecimento de telas |
 

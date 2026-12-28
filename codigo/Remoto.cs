@@ -339,7 +339,7 @@ pre{max-height:300px;overflow:auto}
 <div class=""card monitor""><b>Tela do jogo</b> <span class=dim id=shot></span><div class=arena><i></i><u></u><small>EVENTO SEMANAL</small><strong>PRÉVIA <em>DO JOGO</em></strong><img id=tela alt=''></div></div>
 <div class=""card tasks""><label><input type=checkbox id=daily onchange=""act('diario',this.checked)"">Login diário</label>
 <label><input type=checkbox id=weekly onchange=""act('semanal',this.checked)"">Evento semanal</label>
-<label><input type=checkbox id=skills onchange=""act('habilidades',this.checked)"">Pegar habilidades (depois dos eventos)</label>
+<label><input type=checkbox id=skills onchange=""act('habilidades',this.checked)"">Pegar habilidades</label>
 <label>Nível da turnê <select id=level onchange=""nivel(this.value)"" style='margin-left:auto;font:15px system-ui;padding:6px;border-radius:8px'></select></label>
 <label>Nível dos desafios <select id=clevel onchange=""nivel(this.value,1)"" style='margin-left:auto;font:15px system-ui;padding:6px;border-radius:8px'></select></label>
 <label><input type=checkbox id=shutdown onchange=""act('desligar',this.checked)"">Desligar o PC ao concluir tudo</label></div>

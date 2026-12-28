@@ -146,6 +146,13 @@ partial class Hud {
    if(xbox)await VerifyXbox(profile,token);
    token.ThrowIfCancellationRequested();
    ForceForeground(h);
+   bool login=dailyBox.Checked;
+   if(attached&&!login&&!weeklyBox.Checked){   // só habilidades, jogo já aberto: começa de qualquer menu
+    await SkillsSafely(game,profile,token);
+    token.ThrowIfCancellationRequested();
+    await CloseBonusGame(profile,game,xbox,token);
+    return false;
+   }
    string last="",sentScreen="";int stable=0,commands=0;
    var lastPress=DateTime.MinValue;   // avisos seguidos do mesmo tipo: repete o toque após 1,5 s
    DateTime unknownSince=DateTime.Now;bool pastIntro=attached;int skips=0;  // abertura: pula até chegar numa tela conhecida (jogo já aberto não tem abertura)
@@ -199,11 +206,12 @@ partial class Hud {
      if(weeklyBox.Checked&&EventsDone(profile.Key)==null){
       Log("BONUS "+profile.Name+": jogo já estava no evento ("+flow+"), continuando de onde parou");
       await PlayWeekly(profile,game,h,xbox,token);
-     }else Log("BONUS "+profile.Name+": jogo aberto no evento ("+flow+") sem eventos pendentes, reabrindo para o login");
+     }else Log("BONUS "+profile.Name+": jogo aberto no evento ("+flow+") sem eventos pendentes, reabrindo");
      token.ThrowIfCancellationRequested();
-     // Depois do evento: reabre o jogo para o bônus de login e o Jogo diário (eventos já marcados como feitos).
+     // Depois do evento: reabre o jogo para as outras tarefas marcadas (eventos já marcados como feitos).
      await CloseBonusGame(profile,game,xbox,token);
-     bonusInfo.Text=profile.Name+" • Reabrindo eFootball para o login e o Jogo diário…";
+     if(!login&&!skillBox.Checked)return confirmed;
+     bonusInfo.Text=profile.Name+" • Reabrindo eFootball para "+(login?"o login e o Jogo diário…":"pegar habilidades…");
      return await RunConfiguredBonus(profile,token);
     }
     inEvent=0;
@@ -249,32 +257,32 @@ partial class Hud {
      if(!SameBonusWindow(h,r))continue;
      using(var checkFrame=Grab(r)){var ds=DailyState(checkFrame);if(BonusScreen(checkFrame)!="home"&&ds!="diary"&&ds!="diary!"){stable=0;continue;}}
      // Jogo diário com notificação: entra, bate o pênalti e volta ao menu. Erro aqui não perde o login.
-     if(!dailyEarly)try{
+     if(login&&!dailyEarly)try{
       bonusInfo.Text=profile.Name+" • Conferindo o Jogo diário";
       if(await DailyGame(game,profile,token)){ShowBonusResult(profile,"Jogo diário feito");Notify(Who()+"🎯 Jogo diário feito");}
      }catch(OperationCanceledException){throw;}
      catch(ConnectionLostException){throw;}
      catch(Exception ex){diaryFailed=true;Log("DIARIO ✗ "+profile.Name+": "+ex.Message);}
      // Marca antes dos eventos: eles podem passar das 23h, e a marca cairia no dia seguinte.
-     if(!diaryFailed)MarkDone(profile.Key,openedAt);
+     if(login&&!diaryFailed)MarkDone(profile.Key,openedAt);
      string eventsAt=weeklyBox.Checked?EventsDone(profile.Key):null;
      campaignOpen=0;
-     await CollectSafely(game,profile,token,eventsAt!=null);
+     if(login)await CollectSafely(game,profile,token,eventsAt!=null);   // prêmios, campanha, Primeiro Campo e boxes: só com o login diário
      SetForegroundWindow(h);
      if(eventsAt!=null)Log("EVENTOS ⏭ "+profile.Name+": eventos desta semana já feitos ("+eventsAt+"), novos "+NextEventsText());
      if(weeklyBox.Checked&&eventsAt==null){
       await PlayWeekly(profile,game,h,xbox,token);
       await BackToMenu(game,token);
-      await CollectSafely(game,profile,token,true);   // prêmios ganhos nas partidas
+      if(login)await CollectSafely(game,profile,token,true);   // prêmios ganhos nas partidas
      }
-     if(weeklyBox.Checked&&campaignOpen>0){
+     if(login&&weeklyBox.Checked&&campaignOpen>0){
       await PlayExtras(profile,game,h,xbox,token);
       await BackToMenu(game,token);
       await CollectSafely(game,profile,token,false);
      }
      token.ThrowIfCancellationRequested();
-     if(weeklyBox.Checked)await CampoSafely(game,profile,token);   // Primeiro Campo: adversários liberados hoje
-     await BoxesSafely(game,profile,token);   // Contratos: gira as boxes aleatórias grátis
+     if(login&&weeklyBox.Checked)await CampoSafely(game,profile,token);   // Primeiro Campo: adversários liberados hoje
+     if(login)await BoxesSafely(game,profile,token);   // Contratos: gira as boxes aleatórias grátis
      token.ThrowIfCancellationRequested();
      if(skillBox.Checked)await SkillsSafely(game,profile,token);   // por último: gasta as fichas de habilidade aleatória
      token.ThrowIfCancellationRequested();
@@ -308,7 +316,7 @@ partial class Hud {
   MarkEventsDone(profile.Key,startedAt);   // lista inteira verificada: check até a próxima virada
   Log("EVENTOS ✓ "+profile.Name+": todos os eventos da semana feitos, novos "+NextEventsText());
   Notify(Who()+"✅ Todos os eventos da semana concluídos ("+matches+" partida(s)). Próximos "+NextEventsText());
-  status.Text="●  Login diário";status.ForeColor=mint;stage.Text="Evento concluído";
+  QueueStatus();stage.Text="Evento concluído";
  }
  // Liga o bot nos eventos e espera a lista terminar.
  async Task RunEvents(Profile profile,Process game,IntPtr h,bool xbox,CancellationToken token){

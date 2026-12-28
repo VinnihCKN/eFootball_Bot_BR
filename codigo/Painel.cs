@@ -119,7 +119,7 @@ partial class Hud : Form {
   var st=Card(584,80,296,150,null);
   Txt(st,"ETAPA ATUAL",16,10,88,18,8,FontStyle.Bold,mint);
   stage=Txt(st,"Pronto",16,32,264,34,15,FontStyle.Bold,Color.White);
-  info=Txt(st,"Para o login diário, feche o jogo e selecione as contas.",16,72,264,69,10,FontStyle.Regular,dim);
+  info=Txt(st,"Feche o jogo e selecione as contas.",16,72,264,69,10,FontStyle.Regular,dim);
   BuildPadOffNotice(st);
   // conta em coleta agora, na mesma linha do título
   accountNow=Txt(st,"",106,8,178,20,9,FontStyle.Bold,Color.White);accountNow.TextAlign=ContentAlignment.MiddleRight;accountNow.UseMnemonic=false;
@@ -137,10 +137,11 @@ partial class Hud : Form {
   BuildUpdateButton();
   // controles
   var options=Card(584,242,296,166,null);
-  weeklyBox=TaskOption(options,"Evento semanal",2,true);
+  // três tarefas independentes, na ordem em que o bot faz em cada conta
+  dailyBox=TaskOption(options,"Login diário",2,true);   // já abre marcado
+  weeklyBox=TaskOption(options,"Evento semanal",29,true);
   BuildLevelOption(options);
-  BuildSkillOption(options,56);
-  dailyBox=TaskOption(options,"Login diário",83,true);   // já abre marcado
+  BuildSkillOption(options,83);
   miniBox=TaskOption(options,"Mini tela • evento em segundo plano",111,true,false);
   miniBox.Font=new Font("Segoe UI",9);miniBox.ForeColor=dim;
   BuildShutdownOption(options,136);
@@ -193,7 +194,9 @@ partial class Hud : Form {
  void ToggleTasks(){
   if(bonusBusy){CancelDaily();return;}
   if(running){Stop("Parado","Nenhum comando ativo.");return;}
-  if(dailyBox.Checked){
+  if(!dailyBox.Checked&&!weeklyBox.Checked&&!skillBox.Checked)return;
+  // Qualquer tarefa roda na fila de contas. Sem conta marcada, eventos e habilidades usam o jogo já aberto.
+  if(dailyBox.Checked||SelectedBonus().Count>0||!GameAlreadyOpen()){
    showAccounts();
    if(SelectedBonus().Count==0){
     bonusInfo.Text="Marque as contas desejadas e clique em Ativar.";
@@ -202,13 +205,24 @@ partial class Hud : Form {
    StartBonus();return;
   }
   if(weeklyBox.Checked)StartRun();
-  else if(skillBox.Checked)StartSkills(SkillMax,true);
+  else StartSkills(SkillMax,true);
+ }
+ // Tarefas marcadas, para os avisos e o registro.
+ string TasksText(){
+  var t=new List<string>();
+  if(dailyBox.Checked)t.Add("Login diário");
+  if(weeklyBox.Checked)t.Add("Evento semanal");
+  if(skillBox.Checked)t.Add("Pegar habilidades");
+  return string.Join(" + ",t);
+ }
+ void QueueStatus(){
+  status.Text="●  "+(dailyBox.Checked?"Login diário":weeklyBox.Checked?"Eventos":"Habilidades");status.ForeColor=mint;
  }
  void UpdateRunButton(){
   bool busy=running||bonusBusy;
   weeklyBox.Enabled=dailyBox.Enabled=skillBox.Enabled=!busy;if(levelBox!=null)levelBox.Enabled=!busy;
   miniBox.Enabled=!busy&&weeklyBox.Checked;
-  if(!busy&&stage.Text=="Pronto")info.Text=dailyBox.Checked?"Para o login diário, feche o jogo e selecione as contas.":weeklyBox.Checked||skillBox.Checked?"Abra o jogo em 1280 × 720.":"Selecione uma tarefa para começar.";
+  if(!busy&&stage.Text=="Pronto")info.Text=dailyBox.Checked||weeklyBox.Checked||skillBox.Checked?"Feche o jogo e selecione as contas.":"Selecione uma tarefa para começar.";
   run.Enabled=busy||dailyBox.Checked||weeklyBox.Checked||skillBox.Checked;
   run.Text=busy?"■   Desativar":"▶   Ativar bot";
   if(skillButton!=null)skillButton.Enabled=!busy;

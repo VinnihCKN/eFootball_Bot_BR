@@ -59,7 +59,8 @@ partial class Hud {
      else if(stale||RunGit("merge-base --is-ancestor HEAD "+UpdateRef,3000)[0]=="0"){
       var psi=new ProcessStartInfo("cmd.exe","/d /c \"\""+starter+"\" aguardar recebido\""){
        WorkingDirectory=Application.StartupPath,UseShellExecute=false,CreateNoWindow=true};
-      if(Process.Start(psi)!=null)return true;
+      var updater=Process.Start(psi);
+      if(updater!=null){Carregando.HandOver(updater.Id);return true;}
      }
     }
    }

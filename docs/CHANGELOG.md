@@ -1,5 +1,16 @@
 # Histórico de mudanças
 
+## 28/12/2026 — 1.90
+
+- Ao abrir, aparece na hora uma janelinha "Abrindo o eFootball Bot" com barra em movimento, até o painel surgir. Ela também fica na tela enquanto uma versão nova é baixada e instalada.
+- Clicar de novo enquanto ele está abrindo não abre um segundo bot.
+
+## 28/12/2026 — 1.89
+
+- **Login diário**, **Evento semanal** e **Pegar habilidades** agora são independentes. Com só uma marcada, o bot entra em cada conta marcada, faz só aquela tarefa e passa para a próxima. Com as três, a ordem em cada conta é login, eventos, habilidades. Antes, sem o Login diário, o bot não trocava de conta e só usava o jogo já aberto.
+- Só com Pegar habilidades marcado, o bot entra nas contas toda vez que você ativar, mesmo que já tenha conferido as fichas no dia.
+- Sem Login diário, o bot não faz o Jogo diário, não recolhe prêmios, não gira boxes e não marca a conta como coletada.
+
 ## 28/12/2026 — 1.88
 
 - O painel mostra qual conta está em coleta, em Etapa atual e no título da janela (por exemplo, "1/3 • nome da conta").

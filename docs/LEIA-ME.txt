@@ -1,6 +1,6 @@
 eFootball Bot — Windows x64, eFootball PT-BR em janela 1280 × 720.
 Extraia o ZIP completo. Execute eFootball Bot.exe sem os protótipos antigos.
-Para o evento semanal sozinho, abra o jogo antes de ativar. Para login diário, feche o jogo e marque as contas na aba Contas. Com as duas opções, o evento começa após o login de cada conta.
+Feche o jogo e marque as contas na aba Contas. Login diário, Evento semanal e Pegar habilidades são independentes: em cada conta o bot faz só o que estiver marcado, na ordem login, eventos, habilidades.
 No login diário o bot também faz o Jogo diário quando o ícone tem o número vermelho (bate o pênalti com o controle virtual). Contas já coletadas ganham "✓ Coletado hoje" na aba Contas e são puladas até as 23h, quando o jogo reinicia. Com Evento semanal marcado, a conta que termina a lista ganha "✓ Eventos" até a próxima atualização (domingo 23h ou quinta 8h).
 Antes de ativar, deixe o controle físico (PS5, Xbox) desligado, para não entrar em conflito com o controle virtual do bot. Clique em Ativar para iniciar e em Desativar para parar. No modo normal, mantenha a HUD fora do jogo. Se perder o foco, clique em Ativar para retomar.
 Use somente em Eventos contra a IA. Testado na edição Xbox. Steam identificada pelo executável, sem teste ao vivo.
