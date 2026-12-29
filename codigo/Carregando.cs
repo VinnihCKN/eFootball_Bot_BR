@@ -83,37 +83,40 @@ class Carregando:Form {
    check.Start();
    Application.Run(w);
   }
-  if(!opened)MessageBox.Show("A versão nova não abriu. Abra o iniciar.cmd, na pasta do bot, para ver o motivo.","eFootball Bot",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+  if(!opened)MessageBox.Show("A versão nova não abriu. Abra o iniciar.cmd, na pasta do bot, para ver o motivo.","Efootball Bot BR",MessageBoxButtons.OK,MessageBoxIcon.Warning);
   return opened?0:1;
  }
 
  readonly Stopwatch clock=Stopwatch.StartNew();
  readonly System.Windows.Forms.Timer animation=new System.Windows.Forms.Timer{Interval=30};
- Bitmap ball;
+ Bitmap logo;
  string message;
  Carregando(string root,string text){
   message=text;
-  Text="Abrindo o eFootball Bot";FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;
+  Text="Abrindo o Efootball Bot BR";FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.CenterScreen;
   AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(420,120);BackColor=Color.FromArgb(8,14,24);
   DoubleBuffered=true;ControlBox=false;Cursor=Cursors.AppStarting;
   try{
-   var ico=Path.Combine(root,"imagens","futebol.ico");
-   Icon=new Icon(ico);
-   using(var big=new Icon(ico,48,48))ball=big.ToBitmap();
-  }catch{}
+   using(var image=Image.FromFile(Path.Combine(root,"imagens","logo.png")))
+    logo=new Bitmap(image,88,88);
+  }catch(Exception ex){Debug.WriteLine(ex);}
+  try{
+   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+   if(logo==null && Icon!=null)logo=Icon.ToBitmap();
+  }catch(Exception ex){Debug.WriteLine(ex);}
   animation.Tick+=(s,e)=>Invalidate();animation.Start();
-  Disposed+=(s,e)=>{animation.Dispose();if(ball!=null)ball.Dispose();};
+  Disposed+=(s,e)=>{animation.Dispose();if(logo!=null)logo.Dispose();};
  }
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;double t=clock.Elapsed.TotalSeconds;
   var gold=Color.FromArgb(255,211,122);var track=Color.FromArgb(35,53,73);
   g.SmoothingMode=SmoothingMode.AntiAlias;g.InterpolationMode=InterpolationMode.HighQualityBicubic;
   using(var line=new Pen(track))g.DrawRectangle(line,0,0,Width-1,Height-1);
-  if(ball!=null)g.DrawImage(ball,new Rectangle(34,30,44,44));
+  if(logo!=null)g.DrawImage(logo,new Rectangle(34,30,44,44));
   using(var ring=new Pen(track,4))g.DrawEllipse(ring,24,20,64,64);
   using(var arc=new Pen(gold,4){StartCap=LineCap.Round,EndCap=LineCap.Round})g.DrawArc(arc,24,20,64,64,(float)(t*300%360),90);
   using(var title=new Font("Segoe UI",20,FontStyle.Bold,GraphicsUnit.Pixel))
-   TextRenderer.DrawText(g,"Abrindo o eFootball Bot",title,new Point(104,24),Color.White,TextFormatFlags.NoPadding);
+   TextRenderer.DrawText(g,"Abrindo o Efootball Bot BR",title,new Point(104,24),Color.White,TextFormatFlags.NoPadding);
   using(var small=new Font("Segoe UI",14,GraphicsUnit.Pixel))
    TextRenderer.DrawText(g,message,small,new Point(105,56),Color.FromArgb(169,188,206),TextFormatFlags.NoPadding);
   using(var back=new SolidBrush(track))g.FillRectangle(back,1,Height-6,Width-2,5);

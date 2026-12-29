@@ -66,7 +66,7 @@ partial class Hud {
  void PaintBar(object sender,PaintEventArgs e){
   var g=e.Graphics;var r=new Rectangle(0,0,bar.Width,bar.Height);
   using(var b=new LinearGradientBrush(r,Color.Black,Color.Black,0f)){
-   b.InterpolationColors=new ColorBlend{Colors=new[]{Color.FromArgb(44,36,214),Color.FromArgb(22,20,122),Color.FromArgb(12,17,44),Color.FromArgb(10,16,28)},Positions=new[]{0f,.28f,.66f,1f}};
+   b.InterpolationColors=new ColorBlend{Colors=new[]{Color.FromArgb(30,55,86),Color.FromArgb(21,38,62),Color.FromArgb(13,23,39),Color.FromArgb(10,16,28)},Positions=new[]{0f,.28f,.66f,1f}};
    g.FillRectangle(b,r);
   }
   g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -76,9 +76,9 @@ partial class Hud {
   }
   DrawLogo(g,new Rectangle(9,5,26,26));
   using(var f=new Font("Segoe UI",10.5f,FontStyle.Bold|FontStyle.Italic)){
-   TextRenderer.DrawText(g,"eFootball",f,new Point(41,8),Color.FromArgb(255,236,90),TextFormatFlags.NoPadding);
-   int w=TextRenderer.MeasureText(g,"eFootball",f,Size.Empty,TextFormatFlags.NoPadding).Width;
-   TextRenderer.DrawText(g,"Bot",f,new Point(41+w+5,8),Color.White,TextFormatFlags.NoPadding);
+   TextRenderer.DrawText(g,"Efootball",f,new Point(41,8),Color.FromArgb(255,195,91),TextFormatFlags.NoPadding);
+   int w=TextRenderer.MeasureText(g,"Efootball",f,Size.Empty,TextFormatFlags.NoPadding).Width;
+   TextRenderer.DrawText(g,"Bot BR",f,new Point(41+w+5,8),Color.White,TextFormatFlags.NoPadding);
   }
   using(var b=new LinearGradientBrush(new Rectangle(0,0,bar.Width,2),Color.Black,Color.Black,0f)){   // filete dourado
    bool on=ActiveForm==this;

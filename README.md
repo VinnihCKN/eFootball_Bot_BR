@@ -1,4 +1,4 @@
-# eFootball Bot BR
+# Efootball Bot BR
 
 Programa para Windows que faz as tarefas repetitivas do eFootball no PC: entra em cada conta, coleta os prêmios do dia, joga os eventos semanais **contra a IA** e manda um resumo no Telegram.
 
@@ -30,8 +30,8 @@ Com o bot aberto, você acompanha e controla tudo pelo navegador de qualquer apa
 | **Evento semanal** | Joga os eventos contra a IA até terminar a lista | Eventos novos no domingo às 23h e na quinta às 8h |
 | **Pegar habilidades** | Entra em cada conta marcada e usa as fichas de habilidade aleatória até acabarem | Sozinha, toda vez que você ativar. Com as outras, uma vez por dia |
 | **Login diário + Evento semanal** | Além das duas tarefas, joga partidas extras da campanha e o Primeiro Campo | Cada parte segue o seu horário |
-| **Mini tela** | Durante os eventos, o jogo roda fora do monitor e sem som, com a imagem no painel | Enquanto o evento estiver rodando |
-| **Desligar o PC ao concluir tudo** | Desliga o PC no fim, com 60 segundos para cancelar | Sempre abre desmarcado |
+| **Evento em segundo plano** | Durante os eventos, o jogo roda fora do monitor e sem som, com a imagem no painel | Enquanto o evento estiver rodando |
+| **Desligar o PC ao concluir** | Desliga o PC no fim, com 60 segundos para cancelar | Sempre abre desmarcado |
 
 Login diário, Evento semanal e Pegar habilidades são independentes: marque uma, duas ou as três. Em cada conta, o bot faz só o que estiver marcado, nesta ordem: login, eventos, habilidades. O bônus de login aparece sozinho quando o jogo abre, então ele é recebido em qualquer opção. O Jogo diário, os prêmios e as boxes só são feitos com *Login diário* marcado.
 
@@ -149,7 +149,7 @@ Este é o único modo em que **o próprio bot joga**, porque aqui o jogo não of
 
 *Os prints do programa são da versão 1.64, com contas e marcas de exemplo.*
 
-Com *Desligar o PC ao concluir tudo* marcado, este aviso aparece no fim:
+Com *Desligar o PC ao concluir* marcado, este aviso aparece no fim:
 
 ![Aviso com contagem de 60 segundos e botão Cancelar](docs/prints/03-aviso-desligar.png)
 
@@ -160,7 +160,7 @@ Com *Desligar o PC ao concluir tudo* marcado, este aviso aparece no fim:
 3. Veja o endereço no painel do bot, em **Atividade da sessão**, na linha que começa com `REMOTO`. Ele tem o formato `IP-DO-PC:8777`.
 4. Abra `http://IP-DO-PC:8777` no navegador. No próprio PC do jogo, use `http://localhost:8777`.
 
-Se a página não abrir, confira se o Firewall do Windows permite o eFootball Bot na rede privada. Fora de casa, dá para acessar pelo Tailscale, instalado nos dois aparelhos.
+Se a página não abrir, confira se o Firewall do Windows permite o Efootball Bot BR na rede privada. Fora de casa, dá para acessar pelo Tailscale, instalado nos dois aparelhos.
 
 **A página não tem senha.** Ela só responde ao próprio PC, à rede local e ao Tailscale, e qualquer pessoa nessas redes pode controlar o bot. Não abra essa porta no roteador.
 
@@ -179,7 +179,7 @@ O bot avisa sobre partidas, com foto do resultado, eventos concluídos, prêmios
 1. Crie um bot com o `@BotFather` no Telegram e copie o token.
 2. Crie o arquivo `telegram.txt` dentro da pasta `dados`, com o token na primeira linha.
 3. Mande `/start` para o seu bot no Telegram.
-4. Teste com `"eFootball Bot.exe" telegram`.
+4. Teste com `"Efootball Bot BR.exe" telegram`.
 
 O token funciona como uma senha. Não publique esse arquivo.
 
@@ -235,7 +235,7 @@ Deixe marcada só a tarefa que você quer e ative. O bot abre o jogo em cada con
 
 ### Usar o PC enquanto o bot trabalha
 
-Durante a coleta, deixe o PC livre: o jogo precisa ficar na frente. Durante os eventos, com a *Mini tela* ligada, dá para usar o PC.
+Durante a coleta, deixe o PC livre: o jogo precisa ficar na frente. Durante os eventos, com o *Evento em segundo plano* ligado, dá para usar o PC.
 
 ### Compilar sem atualizar
 
@@ -245,7 +245,7 @@ O `compilar.cmd` compila sem procurar atualizações. No fim, ele testa se o bot
 
 | Item | Para que serve |
 |---|---|
-| `eFootball Bot.exe` | O bot. Aparece depois da primeira compilação |
+| `Efootball Bot BR.exe` | O bot. Aparece depois da primeira compilação |
 | `iniciar.cmd` | Procura atualização, compila se precisar e abre o bot |
 | `compilar.cmd` | Só compila |
 | `dados` | Contas marcadas, coletas, eventos, níveis e Telegram deste PC |

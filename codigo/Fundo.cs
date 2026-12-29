@@ -155,6 +155,7 @@ partial class Hud {
    g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.Bilinear;   // redução leve, sem engasgar o painel
    g.DrawImage(b,new Rectangle(0,0,img.Width,img.Height));
   }
+  SharePreview(img);
   var old=preview.Image;
   if(old==null)liveStart=effects.Elapsed.TotalSeconds;
   preview.Image=img;

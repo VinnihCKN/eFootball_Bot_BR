@@ -5,10 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-// Teste automático das telas: "eFootball Bot.exe" test
+// Teste automático das telas: "Efootball Bot BR.exe" test
 // Passa cada captura da pasta testes\ pelo reconhecimento e compara com testes\esperado.txt
 // ("arquivo|evento|diário|login"). Roda sozinho no fim do compilar.cmd; o resultado fica em logs\teste.txt.
-// Captura nova ou mudança proposital: "eFootball Bot.exe" test gravar  (confira o esperado.txt antes de commitar).
+// Captura nova ou mudança proposital: "Efootball Bot BR.exe" test gravar  (confira o esperado.txt antes de commitar).
 partial class Hud {
  const string NoOcr="?";   // sem OCR neste PC: a parte do login não é comparada
  static string ScreenResult(string file){

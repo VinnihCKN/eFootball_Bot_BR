@@ -102,7 +102,7 @@ partial class Hud {
    float start=(544-first-11-g.MeasureString("DO JOGO",title,544,fmt).Width)/2;
    g.DrawString("PRÉVIA",title,Brushes.White,start,107,fmt);
    g.DrawString("DO JOGO",title,gold,start+first+11,107,fmt);
-   g.DrawString("Transmissão disponível no modo mini tela.",note,Brushes.White,272,169,center);
+   g.DrawString("A prévia aparece ao jogar em segundo plano.",note,Brushes.White,272,169,center);
    fmt.Dispose();
   }
   g.Restore(saved);

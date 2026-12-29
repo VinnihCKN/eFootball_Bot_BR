@@ -1,4 +1,4 @@
-# eFootball Bot
+# Efootball Bot BR
 
 Para instruções detalhadas, veja `LEIA-ME.txt`.
 

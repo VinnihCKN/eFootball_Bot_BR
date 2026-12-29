@@ -14,7 +14,7 @@ using System.Windows.Forms;
 // Configuração em dados\telegram.txt (só neste PC, fora do Git):
 //   linha 1: token do seu bot (crie com o @BotFather no Telegram)
 //   linha 2: chat id (opcional: mande /start para o seu bot e ele é preenchido sozinho no primeiro aviso)
-// Teste: "eFootball Bot.exe" telegram
+// Teste: "Efootball Bot BR.exe" telegram
 partial class Hud {
  static string TelegramFile{get{return DataFile("telegram.txt");}}
  static readonly object telegramLock=new object();

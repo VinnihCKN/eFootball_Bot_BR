@@ -1,5 +1,12 @@
 # Histórico de mudanças
 
+## 28/12/2026 — 1.96
+
+- O programa agora se chama **Efootball Bot BR**, com escudo novo, e o arquivo é `Efootball Bot BR.exe`. Se o `eFootball Bot.exe` antigo ainda estiver na pasta, ele é atualizado junto, para os atalhos antigos continuarem funcionando.
+- Painel do PC reorganizado: tarefas por conta e execução em cartões separados, seletor do nível da turnê no tema do painel e botão **Ampliar** na Atividade da sessão, que abre o histórico numa janela maior.
+- Aba Contas: clique em qualquer parte da conta para marcar ou desmarcar. A lista não volta mais para o começo quando atualiza.
+- Página do celular refeita, com as abas Painel e Contas, prévia do jogo ao vivo e a opção **Evento em segundo plano** (antes "Mini tela").
+
 ## 28/12/2026 — 1.95
 
 - **Pegar habilidades** agora sempre vem desmarcada quando o bot abre. Antes o bot lembrava a última escolha e podia abrir com ela marcada.

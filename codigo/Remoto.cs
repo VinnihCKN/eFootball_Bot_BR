@@ -109,19 +109,17 @@ partial class Hud {
   string method=parts[0],url=parts[1],path=url,query="";
   int q=url.IndexOf('?');if(q>=0){path=url.Substring(0,q);query=url.Substring(q+1);}
   var args=ParseQuery(query);
-  if(method=="GET"&&path=="/"){Reply(s,"200 OK","text/html; charset=utf-8",RemotePage());return;}
-  if(method=="GET"&&path=="/logo.png"){
-   var icon=Path.Combine(Application.StartupPath,"imagens","logo.png");
-   if(File.Exists(icon))Reply(s,"200 OK","image/png",File.ReadAllBytes(icon));else Reply(s,"404 Not Found","text/plain; charset=utf-8","");
+  if(method=="GET"&&path=="/"){Reply(s,"200 OK","text/html; charset=utf-8",MobilePage.Value,"Cache-Control: no-store\r\n");return;}
+  if(method=="GET"&&(path=="/logo.png"||path=="/estadio.jpg")){
+   bool logo=path=="/logo.png";
+   try{
+    var bytes=logo?MobileLogo.Value:MobileArena.Value;
+    Reply(s,"200 OK",logo?"image/png":"image/jpeg",bytes,"Cache-Control: private, max-age=86400\r\n");
+   }catch(FileNotFoundException){Reply(s,"404 Not Found","text/plain","");}
    return;
   }
-  if(method=="GET"&&path=="/estadio.png"){
-   var file=Path.Combine(Application.StartupPath,"imagens","estadio.png");
-   if(File.Exists(file))Reply(s,"200 OK","image/png",File.ReadAllBytes(file),"Cache-Control: private, max-age=86400\r\n");
-   else Reply(s,"404 Not Found","text/plain","");
-   return;
-  }
-  if(method=="GET"&&path=="/status"){Reply(s,"200 OK","application/json; charset=utf-8",OnUi(()=>RemoteStatus()));return;}
+  if(method=="GET"&&path=="/status"){Reply(s,"200 OK","application/json; charset=utf-8",OnUi(()=>RemoteStatus()),"Cache-Control: no-store\r\n");return;}
+  if(method=="GET"&&path=="/previa"){StreamPreview(c,s);return;}
   if(method=="GET"&&path=="/tela.jpg"){
    var jpg=GameJpeg();
    if(jpg==null){Reply(s,"404 Not Found","text/plain","Jogo fechado");return;}
@@ -173,6 +171,7 @@ partial class Hud {
   sb.Append(",\"level\":"+eventLevel+",\"levels\":["+string.Join(",",LevelNames.Select(n=>Js(n)))+"]");
   sb.Append(",\"clevel\":"+challengeLevel+",\"clevels\":["+string.Join(",",ChallengeNames.Select(n=>Js(n)))+"]");
   sb.Append(",\"weekly\":"+(weeklyBox.Checked?"true":"false")+",\"skills\":"+(skillBox.Checked?"true":"false")+",\"daily\":"+(dailyBox.Checked?"true":"false")+",\"shutdown\":"+(shutdownBox.Checked?"true":"false"));
+  sb.Append(",\"mini\":"+(miniBox.Checked?"true":"false")+",\"replays\":"+replays+",\"sent\":"+sent);
   // Conta em jogo agora: na fila de login, a conta da vez; no modo manual, só a plataforma do jogo ativo.
   string playing=bonusBusy&&notifyAccount!=""?notifyAccount:running&&target!=IntPtr.Zero?"Jogo "+(Game(target)??"")+" (modo manual)":"";
   var now=currentProfiles.FirstOrDefault(x=>x.Key!=null&&x.Key==playingKey);
@@ -180,12 +179,13 @@ partial class Hud {
   sb.Append(",\"playing\":"+Js(playing)+",\"playingKey\":"+Js(bonusBusy?playingKey:null)+",\"matches\":"+matches);
   sb.Append(",\"accounts\":[");
   bool first=true;
+  var dailyDone=ReadDone();var eventsDone=ReadEventsDone();
   foreach(var p in currentProfiles){
    if(!first)sb.Append(',');first=false;
    string res;bonusResults.TryGetValue(p.Key??"",out res);
    sb.Append("{\"key\":"+Js(p.Key)+",\"name\":"+Js(p.Name)+",\"platform\":"+Js(p.Platform)+",\"state\":"+Js(p.State));
    sb.Append(",\"selected\":"+(p.Key!=null&&bonusSelection.Contains(p.Key)?"true":"false"));
-   sb.Append(",\"done\":"+Js(p.Key==null?null:DoneSummary(p.Key))+",\"result\":"+Js(res)+"}");
+   sb.Append(",\"done\":"+Js(p.Key==null?null:DoneSummary(p.Key,dailyDone,eventsDone))+",\"result\":"+Js(res)+"}");
   }
   sb.Append("],\"log\":[");
   first=true;
@@ -238,6 +238,9 @@ partial class Hud {
    case "habilidades":
     if(busy)return "Pare antes de mudar as opções.";
     skillBox.Checked=on;return "Pegar habilidades "+(on?"marcado":"desmarcado")+".";
+   case "mini":
+    if(busy||!weeklyBox.Checked)return "Ative o evento semanal com o bot parado.";
+    miniBox.Checked=on;return on?"Segundo plano ativado.":"Segundo plano desativado.";
    case "desligar":
     if(!on)CancelShutdownCountdown();
     shutdownBox.Checked=on;return on?"O PC desliga ao concluir.":"Não vai desligar.";
@@ -247,137 +250,26 @@ partial class Hud {
     var p=currentProfiles.FirstOrDefault(x=>x.Key!=null&&string.Equals(x.Key,key,StringComparison.OrdinalIgnoreCase));
     if(p==null)return "Conta não encontrada.";
     if(on)bonusSelection.Add(p.Key);else bonusSelection.Remove(p.Key);
-    SaveSelection();UpdateBonusLabel();DisplayProfiles(currentProfiles);
+    SaveSelection();UpdateBonusLabel();accountRows.Invalidate();
     return p.Name+(on?" marcada.":" desmarcada.");
    }
   }
   return "Ação desconhecida.";
  }
- // Imagem atual do jogo (mesmo sem foco e fora do monitor; não funciona minimizado).
- static byte[] GameJpeg(){
-  foreach(var name in new[]{"eFootball","PesConsole-Shipping_console_wgd_Master"})
-   foreach(var proc in Process.GetProcessesByName(name))using(proc){
-    try{
-     var h=proc.MainWindowHandle;RECT w;
-     if(h==IntPtr.Zero||IsIconic(h)||!GetWindowRect(h,out w))continue;
-     int width=w.R-w.L,height=w.B-w.T;if(width<100||height<100)continue;
-     using(var full=new Bitmap(width,height)){
-      using(var g=Graphics.FromImage(full)){
-       var dc=g.GetHdc();
-       try{if(!PrintWindow(h,dc,3))continue;}finally{g.ReleaseHdc(dc);}
-      }
-      using(var small=new Bitmap(full,width/2,height/2))using(var ms=new MemoryStream()){
-       var codec=ImageCodecInfo.GetImageEncoders().First(e=>e.MimeType=="image/jpeg");
-       var ps=new EncoderParameters(1);ps.Param[0]=new EncoderParameter(System.Drawing.Imaging.Encoder.Quality,60L);
-       small.Save(ms,codec,ps);return ms.ToArray();
-      }
-     }
-    }catch{}
-   }
-  return null;
+ static readonly Lazy<byte[]> MobileLogo=new Lazy<byte[]>(()=>MobileAsset("logo.png",160,true));
+ static readonly Lazy<byte[]> MobileArena=new Lazy<byte[]>(()=>MobileAsset("estadio.png",640,false));
+ static byte[] MobileAsset(string name,int maxWidth,bool png){
+  using(var image=Image.FromFile(Path.Combine(Application.StartupPath,"imagens",name)))
+  using(var data=new MemoryStream()){
+   int width=Math.Min(maxWidth,image.Width);
+   using(var resized=new Bitmap(image,width,width*image.Height/image.Width))
+    resized.Save(data,png?ImageFormat.Png:ImageFormat.Jpeg);
+   return data.ToArray();
+  }
  }
-
- static string RemotePage(){
-  return @"<!DOCTYPE html><html lang=pt-BR><head><meta charset=utf-8>
-<meta name=viewport content='width=device-width,initial-scale=1'>
-<title>eFootball Bot</title><link rel=icon href='/logo.png'><link rel=apple-touch-icon href='/logo.png'>
-<style>
-body{margin:0;background:#080e18;color:#e8ecf4;font:15px system-ui,sans-serif}
-main{max-width:560px;margin:auto;padding:14px}
-h1{font-size:20px;margin:4px 0 10px}
-.card{background:#141e30;border-radius:12px;padding:12px;margin-bottom:12px}
-.row{display:flex;align-items:center;gap:10px}
-.st{font-weight:700;font-size:17px}.dim{color:#b4c3db;font-size:13px}
-button{font:600 16px system-ui;border:0;border-radius:10px;padding:12px;flex:1;color:#080e18;background:#ffd37a}
-button.stop{background:#ff7a59}button:disabled{opacity:.45}
-label{display:flex;align-items:center;gap:10px;padding:7px 0}
-input[type=checkbox]{width:22px;height:22px}
-.acc{border-top:1px solid #26304a;padding:8px 0}.acc:first-child{border:0}
-.ok{color:#ffd37a;font-size:13px;white-space:pre-line}.res{color:#ffb35c;font-size:13px}
-img{width:100%;border-radius:8px;background:#000;min-height:40px}
-pre{white-space:pre-wrap;font:12px ui-monospace,monospace;color:#b8c2d6;margin:0}
-.now{display:none;background:#302c28;color:#ffd37a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-weight:700;font-size:16px}
-.acc.on b{color:#ffd37a}
-#msg{min-height:18px;color:#ffd166;font-size:13px;margin-top:8px}
-
-*{box-sizing:border-box}
-main{max-width:1050px;padding:clamp(12px,3vw,26px)}
-h1{font:italic 900 26px Arial;letter-spacing:-1px}
-em,.card>b,.st{color:#ffd37a}
-.card{padding:16px;border:1px solid #263651;overflow-wrap:anywhere}
-label{min-height:44px}input{accent-color:#ffd37a;flex:none}
-select{max-width:48%;background:#080e18;color:#ffd37a;border:1px solid #465371}
-button:enabled,select,input{cursor:pointer}
-button.stop{color:#fff;background:#a82840}
-button:disabled{opacity:.6}
-#go:enabled{background:linear-gradient(110deg,#ffd37a 40%,#fff3ce 50%,#ffd37a 60%) 100% 0/300% 100%;animation:shine 5s infinite}
-@keyframes shine{35%,100%{background-position:0 0}}
-#shot{float:right}
-.arena{position:relative;isolation:isolate;overflow:hidden;margin-top:12px;border-radius:9px;aspect-ratio:16/9;background:#080e18 url(/estadio.png) center/cover;display:grid;place-content:center;text-align:center}
-.arena strong{font:italic 1000 clamp(21px,5vw,42px) Arial;text-shadow:0 2px 6px #000}
-.arena small{letter-spacing:2px;font:bold 10px Arial;color:#ffd37a;margin-bottom:8px}
-.arena:before,.arena:after{content:'';position:absolute;z-index:-1;inset:19% 0 18%;background:linear-gradient(#fff5,transparent);clip-path:polygon(11% 0,16% 0,50% 100%,20% 100%);transform-origin:14% 0;animation:beam 6s ease-in-out infinite alternate}
-.arena:after{scale:-1 1;transform-origin:50% 0;animation:none}
-@keyframes beam{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
-.arena i{position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#ffd37a 1px,transparent 2px) 0 0/83px 107px,radial-gradient(circle,#fff9 1px,transparent 2px) 0 0/121px 90px;animation:dust 12s linear infinite}
-@keyframes dust{to{background-position:83px 107px,-121px 90px}}
-.arena u{position:absolute;bottom:30%;left:13%;width:4px;height:4px;background:white;border-radius:50%;box-shadow:0 0 9px 3px white;animation:flash 4s infinite}
-@keyframes flash{0%,9%,51%,60%,100%{opacity:0}5%{opacity:1}50%{left:82%}55%{opacity:1}}
-#tela{position:absolute;inset:0;height:100%;object-fit:contain;opacity:0;transition:opacity .6s}
-#tela.live{opacity:1}
-.arena:has(.live) *,.arena:has(.live):before{animation-play-state:paused}
-pre{max-height:300px;overflow:auto}
-@media(min-width:800px){
- .deck{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(310px,1fr);gap:14px;align-items:start}
- .card{margin:0;min-width:0}.monitor{grid-area:1/1/3/2}.tasks{grid-column:2}.records{grid-column:2}
-}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-</style></head><body><main>
-<h1><img src='/logo.png' alt='' width=40 height=40 style='width:40px;height:40px;vertical-align:-10px;margin-right:10px'><em>eFootball</em> Bot</h1><div class=dim id=ver style='margin:-8px 0 12px'></div>
-<div class=deck><div class=card><div id=playing class=now></div><div class=st id=status>…</div><div class=dim id=stage></div><div class=dim id=info style='margin-top:6px;white-space:pre-line'></div>
-<div class=row style='margin-top:12px'><button id=go onclick=""act('ativar')"">Ativar</button><button id=stop class=stop onclick=""act('desativar')"">Desativar</button></div><div class=dim style='margin-top:10px'>"+PadOffText+@"</div><div id=msg></div></div>
-<div class=""card monitor""><b>Tela do jogo</b> <span class=dim id=shot></span><div class=arena><i></i><u></u><small>EVENTO SEMANAL</small><strong>PRÉVIA <em>DO JOGO</em></strong><img id=tela alt=''></div></div>
-<div class=""card tasks""><label><input type=checkbox id=daily onchange=""act('diario',this.checked)"">Login diário</label>
-<label><input type=checkbox id=weekly onchange=""act('semanal',this.checked)"">Evento semanal</label>
-<label><input type=checkbox id=skills onchange=""act('habilidades',this.checked)"">Pegar habilidades</label>
-<label>Nível da turnê <select id=level onchange=""nivel(this.value)"" style='margin-left:auto;font:15px system-ui;padding:6px;border-radius:8px'></select></label>
-<label>Nível dos desafios <select id=clevel onchange=""nivel(this.value,1)"" style='margin-left:auto;font:15px system-ui;padding:6px;border-radius:8px'></select></label>
-<label><input type=checkbox id=shutdown onchange=""act('desligar',this.checked)"">Desligar o PC ao concluir tudo</label></div>
-<div class=card><b>Contas</b><div id=accs></div></div>
-<div class=""card records""><b>Registro</b><pre id=log></pre></div>
-</div></main><script>
-var busy=false;
-function esc(s){return (s||'').replace(/[&<>""]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','""':'&quot;'}[c]})}
-function act(a,v){var u='/acao?a='+a+(v===undefined?'':'&v='+(v?1:0));
- fetch(u,{method:'POST',headers:{'X-Bot':'1'}}).then(function(r){return r.text()}).then(function(t){document.getElementById('msg').textContent=t;load()})}
-function nivel(n,d){fetch('/acao?a='+(d?'nivelDesafio':'nivel')+'&n='+n,{method:'POST',headers:{'X-Bot':'1'}}).then(function(r){return r.text()}).then(function(t){document.getElementById('msg').textContent=t;load()})}
-function conta(k,v){fetch('/acao?a=conta&key='+encodeURIComponent(k)+'&v='+(v?1:0),{method:'POST',headers:{'X-Bot':'1'}}).then(function(r){return r.text()}).then(function(t){document.getElementById('msg').textContent=t;load()})}
-function load(){fetch('/status').then(function(r){return r.json()}).then(function(s){
- busy=s.busy;
- var pl=document.getElementById('playing');pl.style.display=s.playing?'block':'none';
- pl.textContent=s.playing?'🎮 Jogando agora: '+s.playing+(s.matches>0?' • '+s.matches+' partida(s) nesta rodada':''):'';
- document.getElementById('status').textContent=s.status;document.getElementById('ver').textContent=s.version;
- document.getElementById('stage').textContent=s.stage+' • '+s.time;
- document.getElementById('info').textContent=s.busy?s.info:(s.bonusInfo||s.info);
- document.getElementById('go').disabled=s.busy;document.getElementById('stop').disabled=!s.busy;
- var lv=document.getElementById('level');if(!lv.options.length)s.levels.forEach(function(n,i){var o=document.createElement('option');o.value=i;o.textContent=n;lv.appendChild(o)});
- if(document.activeElement!==lv)lv.value=s.level;lv.disabled=s.busy;
- var cl=document.getElementById('clevel');if(!cl.options.length)s.clevels.forEach(function(n,i){var o=document.createElement('option');o.value=i;o.textContent=n;cl.appendChild(o)});
- if(document.activeElement!==cl)cl.value=s.clevel;cl.disabled=s.busy;
- var d=document.getElementById('daily'),w=document.getElementById('weekly'),k=document.getElementById('skills');
- d.checked=s.daily;w.checked=s.weekly;k.checked=s.skills;d.disabled=w.disabled=k.disabled=s.busy;document.getElementById('shutdown').checked=s.shutdown;
- var h='';s.accounts.forEach(function(a){
-  var on=s.playingKey&&a.key===s.playingKey;
-  h+='<div class=""acc'+(on?' on':'')+'""><label><input type=checkbox '+(a.selected?'checked ':'')+(a.key&&!s.busy?'':'disabled ')+
-   'onchange=""conta(this.dataset.k,this.checked)"" data-k=""'+esc(a.key)+'"">'+
-   '<span><b>'+(on?'▶ ':'')+esc(a.name)+'</b>'+(on?' <span class=ok>em jogo</span>':'')+'<br><span class=dim>'+esc(a.platform)+' • '+esc(a.state)+'</span>'+
-   (a.done?'<br><span class=ok>'+esc(a.done)+'</span>':(a.result?'<br><span class=res>'+esc(a.result)+'</span>':''))+'</span></label></div>'});
- document.getElementById('accs').innerHTML=h;
- document.getElementById('log').textContent=s.log.join('\n');
-}).catch(function(){document.getElementById('status').textContent='Sem conexão com o PC'})}
-function shot(){var i=new Image();i.onload=function(){var screen=document.getElementById('tela');screen.src=i.src;screen.classList.add('live');document.getElementById('shot').textContent=new Date().toLocaleTimeString()};
- i.onerror=function(){document.getElementById('tela').classList.remove('live');document.getElementById('shot').textContent='jogo fechado'};i.src='/tela.jpg?t='+Date.now()}
-load();shot();setInterval(load,3000);setInterval(shot,6000);
-</script></body></html>";
- }
+ static readonly Lazy<byte[]> MobilePage=new Lazy<byte[]>(()=>{
+  using(var stream=typeof(Hud).Assembly.GetManifestResourceStream("PainelRemoto.html"))
+  using(var reader=new StreamReader(stream,Encoding.UTF8))
+   return Encoding.UTF8.GetBytes(reader.ReadToEnd().Replace("{{PAD}}",WebUtility.HtmlEncode(PadOffText)));
+ });
 }

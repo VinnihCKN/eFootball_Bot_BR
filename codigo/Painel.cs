@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Drawing;
 using System.Diagnostics;
@@ -77,9 +77,10 @@ partial class Hud : Form {
  Label info,stage,status,clock; Button run; Timer timer=new Timer(),ui=new Timer();IntPtr target;
  string last;int hits;
  // Tema escuro no estilo do painel de referência: cartões, status em destaque, prévia grande.
- Color mint=Color.FromArgb(255,211,122),dim=Color.FromArgb(169,188,206),
-  bgColor=Color.FromArgb(8,14,24),card=Color.FromArgb(20,30,48),edge=Color.FromArgb(35,53,73),orange=Color.FromArgb(255,170,70);
- ListBox logView;Label[] stat=new Label[4];int matches,replays,sent;DateTime started;bool running;
+ Color mint=Color.FromArgb(255,195,91),dim=Color.FromArgb(169,188,206),
+  bgColor=Color.FromArgb(8,14,24),card=Color.FromArgb(18,31,50),edge=Color.FromArgb(40,61,84),orange=Color.FromArgb(255,170,70);
+ readonly List<string> sessionLines=new List<string>();
+ TextBox logView;Label[] stat=new Label[4];int matches,replays,sent;DateTime started;bool running;
  static Hud self;
  Panel Card(int x,int y,int w,int h,string title){
   var p=new Panel{BackColor=card};p.SetBounds(x,y,w,h);Controls.Add(p);StyleCard(p);
@@ -97,11 +98,11 @@ partial class Hud : Form {
  Hud(){
   self=this;
   Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-  Text="eFootball Bot";BackColor=bgColor;ClientSize=new Size(900,600);DoubleBuffered=true;
-  FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.Manual;Location=new Point(10,40);
+  Text="Efootball Bot BR";BackColor=bgColor;ClientSize=new Size(900,600);DoubleBuffered=true;
+  FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   Paint+=DrawBrand;
-  Txt(this,"eFootball Bot",68,10,250,32,17,FontStyle.Bold|FontStyle.Italic,mint);
-  Txt(this,"Eventos contra a IA e login diário",70,43,258,20,9,FontStyle.Regular,dim);
+  Txt(this,"Efootball Bot BR",68,10,250,32,17,FontStyle.Bold|FontStyle.Italic,mint);
+  Txt(this,"Login, eventos e habilidades",70,43,258,20,9,FontStyle.Regular,dim);
   BuildVersionLabel();
   status=Txt(this,"●  Parado",680,22,132,32,10,FontStyle.Bold,dim);
   Round(status,15);status.BackColor=edge;status.TextAlign=ContentAlignment.MiddleCenter;
@@ -112,9 +113,13 @@ partial class Hud : Form {
   preview.SetBounds(0,0,544,306);pv.Controls.Add(preview);
   Round(preview,9);preview.Paint+=DrawStandby;
   // registro
-  var lg=Card(20,488,860,102,"ATIVIDADE DA SESSÃO");
-  logView=new ListBox{BackColor=card,ForeColor=Color.FromArgb(205,214,230),BorderStyle=BorderStyle.None,Font=new Font("Consolas",9),IntegralHeight=false};
-  logView.SetBounds(16,32,828,64);lg.Controls.Add(logView);
+  var lg=Card(20,458,544,132,null);
+  Txt(lg,"ATIVIDADE DA SESSÃO",16,10,396,18,8,FontStyle.Bold,mint);
+  logView=ActivityText(lg,16,30,512,94);
+  var expand=new Button{Text="Ampliar",ForeColor=mint,BackColor=card,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,Font=new Font("Segoe UI",9,FontStyle.Bold)};
+  expand.FlatAppearance.BorderSize=0;expand.SetBounds(443,3,86,26);
+  lg.Controls.Add(expand);expand.BringToFront();
+  expand.Click+=(s,e)=>OpenActivity();
   // etapa atual
   var st=Card(584,80,296,150,null);
   Txt(st,"ETAPA ATUAL",16,10,88,18,8,FontStyle.Bold,mint);
@@ -124,28 +129,30 @@ partial class Hud : Form {
   // conta em coleta agora, na mesma linha do título
   accountNow=Txt(st,"",106,8,178,20,9,FontStyle.Bold,Color.White);accountNow.TextAlign=ContentAlignment.MiddleRight;accountNow.UseMnemonic=false;
   // contadores
-  var sc=Card(20,398,544,78,null);
-  sc.Paint+=(s,e)=>{using(var pen=new Pen(edge))for(int i=1;i<4;i++)e.Graphics.DrawLine(pen,i*135,14,i*135,64);};
+  var sc=Card(20,394,544,56,null);
+  sc.Paint+=(s,e)=>{using(var pen=new Pen(edge))for(int i=1;i<4;i++)e.Graphics.DrawLine(pen,i*135,9,i*135,47);};
   pv.VisibleChanged+=(s,e)=>sc.Visible=pv.Visible;
   string[] names={"PARTIDAS","REPLAYS PULADOS","COMANDOS","TEMPO ATIVO"};
   for(int i=0;i<4;i++){
-   int x=12+i*135,y=10;
+   int x=12+i*135,y=5;
    Txt(sc,names[i],x,y,130,18,8,FontStyle.Bold,dim);
-   stat[i]=Txt(sc,i==3?"00:00":"0",x,y+20,130,40,18,FontStyle.Bold|FontStyle.Italic,i==3?mint:Color.White);
+   stat[i]=Txt(sc,i==3?"00:00":"0",x,y+16,130,31,16,FontStyle.Bold|FontStyle.Italic,i==3?mint:Color.White);
   }
   BuildAccountTabs(pv,lg);
   BuildUpdateButton();
   // controles
-  var options=Card(584,242,296,166,null);
+  var options=Card(584,242,296,174,"TAREFAS POR CONTA");
   // três tarefas independentes, na ordem em que o bot faz em cada conta
-  dailyBox=TaskOption(options,"Login diário",2,true);   // já abre marcado
-  weeklyBox=TaskOption(options,"Evento semanal",29,true);
+  dailyBox=TaskOption(options,"Login diário",32,true);   // já abre marcado
+  weeklyBox=TaskOption(options,"Evento semanal",66,true);
   BuildLevelOption(options);
-  BuildSkillOption(options,83);
-  miniBox=TaskOption(options,"Mini tela • evento em segundo plano",111,true,false);
+  BuildSkillOption(options,134);
+  var settings=Card(584,428,296,94,"EXECUÇÃO");
+  miniBox=TaskOption(settings,"Evento em segundo plano",29,true);
+  miniBox.AccessibleDescription="Exibe a mini tela do jogo enquanto o evento roda em segundo plano.";
   miniBox.Font=new Font("Segoe UI",9);miniBox.ForeColor=dim;
-  BuildShutdownOption(options,136);
-  run=Btn("Ativar",420,56,mint,bgColor);
+  BuildShutdownOption(settings,59);
+  run=Btn("Ativar",534,56,mint,bgColor);
   BuildSkillButton();
   StartGold();
   run.Click+=(s,e)=>ToggleTasks();
@@ -175,21 +182,21 @@ partial class Hud : Form {
   protected override void OnPaint(PaintEventArgs e){
    var g=e.Graphics;g.Clear(Parent.BackColor);
    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   TextRenderer.DrawText(g,Text,Font,new Rectangle(0,0,Width-55,30),Enabled?ForeColor:Color.LightGray,TextFormatFlags.Left|TextFormatFlags.VerticalCenter);
+   TextRenderer.DrawText(g,Text,Font,new Rectangle(0,0,Width-55,30),Enabled?ForeColor:Color.FromArgb(138,156,179),TextFormatFlags.Left|TextFormatFlags.VerticalCenter);
    int x=Width-48;
-   using(var b=new SolidBrush(Checked?Color.FromArgb(255,211,122):Color.FromArgb(74,89,113))){
+   using(var b=new SolidBrush(!Enabled?Color.FromArgb(51,64,83):Checked?Color.FromArgb(255,191,75):Color.FromArgb(74,89,113))){
     g.FillEllipse(b,x,5,20,20);g.FillRectangle(b,x+10,5,20,20);g.FillEllipse(b,x+20,5,20,20);
    }
    int center=drag&&Capture?Math.Max(x+10,Math.Min(x+30,pos)):x+(Checked?30:10);
-   g.FillEllipse(Checked?Brushes.MidnightBlue:Brushes.White,center-7,8,14,14);
+   g.FillEllipse(!Enabled?Brushes.SlateGray:Checked?Brushes.MidnightBlue:Brushes.White,center-7,8,14,14);
    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,ClientRectangle);
   }
  }
  CheckBox miniBox,weeklyBox,dailyBox;
- CheckBox TaskOption(Control parent,string text,int y,bool value,bool slider=true){
-  CheckBox option=slider?new MiniSwitch():new CheckBox();
+ CheckBox TaskOption(Control parent,string text,int y,bool value){
+  CheckBox option=new MiniSwitch();
   option.Text=text;option.Checked=value;option.ForeColor=Color.White;option.Cursor=Cursors.Hand;option.Font=new Font("Segoe UI",10,FontStyle.Bold);
-  option.SetBounds(14,y,274,30);parent.Controls.Add(option);return option;
+  option.SetBounds(16,y,272,30);parent.Controls.Add(option);return option;
  }
  void ToggleTasks(){
   if(bonusBusy){CancelDaily();return;}
@@ -259,7 +266,7 @@ partial class Hud : Form {
  void RefreshAccountNow(){
   string who=AccountNow();
   if(accountNow.Text!=who)accountNow.Text=who;
-  string title="eFootball Bot"+(who==""?"":" • "+who);if(Text!=title)Text=title;
+  string title="Efootball Bot BR"+(who==""?"":" • "+who);if(Text!=title)Text=title;
  }
  void RefreshClock(){
   RefreshAccountNow();
@@ -268,15 +275,40 @@ partial class Hud : Form {
   stat[0].Text=matches.ToString();stat[1].Text=replays.ToString();stat[2].Text=sent.ToString();
  }
  // Registro resumido no painel (o arquivo evento.log continua completo).
+ TextBox ActivityText(Control parent,int x,int y,int width,int height){
+  var view=new TextBox{Multiline=true,ReadOnly=true,WordWrap=true,ScrollBars=ScrollBars.Vertical,
+   BackColor=card,ForeColor=Color.FromArgb(205,214,230),BorderStyle=BorderStyle.None,
+   Font=new Font("Consolas",9.5f),AccessibleName="Atividade da sessão"};
+  parent.Controls.Add(view);
+  view.SetBounds(x,y,width,height/view.Font.Height*view.Font.Height);
+  return view;
+ }
+ Form historyWindow;
+ void OpenActivity(){
+  if(historyWindow!=null){historyWindow.Activate();return;}
+  var window=historyWindow=new Form{Text="Atividade da sessão • Efootball Bot BR",Icon=Icon,
+   BackColor=card,StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(740,448),MinimumSize=new Size(360,220)};
+  var view=ActivityText(window,16,16,708,416);
+  view.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;
+  view.Text=logView.Text;
+  EventHandler sync=(s,e)=>{if(!view.Focused||view.SelectionLength==0)view.Text=logView.Text;};
+  logView.TextChanged+=sync;
+  window.FormClosed+=(s,e)=>{logView.TextChanged-=sync;historyWindow=null;};
+  window.StartPosition=FormStartPosition.Manual;
+  window.Location=new Point(Left+(Width-window.Width)/2,Top+(Height-window.Height)/2);
+  window.Show(this);
+ }
  void AddLog(string msg){
+  if(InvokeRequired){BeginInvoke(new Action<string>(AddLog),msg);return;}
   if(msg.StartsWith("STATE replay")||msg.StartsWith("STATE intro"))return;
   string t=msg;
   if(t.StartsWith("STATE ")){int a=t.IndexOf(" -> ");t=Caption(t.Substring(6,a-6))+"  →  "+t.Substring(a+4).Split(' ')[0];}
   else if(t.StartsWith("UNKNOWN"))t="Tela desconhecida (captura salva)";
   else if(t.StartsWith("STOP "))t="Parou: "+t.Substring(5);
   else if(t.StartsWith("START "))t="Iniciado: "+t.Substring(6);
-  logView.Items.Insert(0,DateTime.Now.ToString("HH:mm:ss")+"  "+t);
-  while(logView.Items.Count>80)logView.Items.RemoveAt(logView.Items.Count-1);
+  sessionLines.Insert(0,DateTime.Now.ToString("HH:mm:ss")+"  "+t);
+  if(sessionLines.Count>80)sessionLines.RemoveAt(80);
+  logView.Text=string.Join(Environment.NewLine,sessionLines);
  }
  void StartRun(){
   if(timer.Enabled)return;

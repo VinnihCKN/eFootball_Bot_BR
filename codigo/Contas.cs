@@ -133,7 +133,67 @@ partial class Hud {
   try{File.WriteAllLines(SelectionFile,bonusSelection);}catch{}
  }
  Action showAccounts;
- Panel accountRows;
+
+ ListBox accountRows;
+ void ToggleProfile(int index){
+  if(bonusBusy||index<0||index>=currentProfiles.Count)return;
+  string key=currentProfiles[index].Key;
+  if(key==null)return;
+  if(!bonusSelection.Remove(key))bonusSelection.Add(key);
+  SaveSelection();UpdateBonusLabel();
+  accountRows.Invalidate(accountRows.GetItemRectangle(index));
+ }
+ void BuildProfileList(Panel page){
+  accountRows=new ListBox{BorderStyle=BorderStyle.None,BackColor=card,IntegralHeight=false,
+   DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=72,AccessibleName="Contas disponíveis",
+   AccessibleDescription="Use as setas e a barra de espaço para marcar ou desmarcar uma conta."};
+  accountRows.SetBounds(16,78,512,288);page.Controls.Add(accountRows);
+  var nameFont=new Font("Segoe UI",11,FontStyle.Bold);
+  var small=new Font("Segoe UI",8,FontStyle.Bold);
+  var detail=new Font("Segoe UI",9);
+  accountRows.Disposed+=(s,e)=>{nameFont.Dispose();small.Dispose();detail.Dispose();};
+  accountRows.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)ToggleProfile(accountRows.IndexFromPoint(e.Location));};
+  accountRows.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){e.SuppressKeyPress=true;ToggleProfile(accountRows.SelectedIndex);}};
+  accountRows.MouseMove+=(s,e)=>{
+   int i=accountRows.IndexFromPoint(e.Location);
+   accountRows.Cursor=i>=0&&i<currentProfiles.Count&&currentProfiles[i].Key!=null?Cursors.Hand:Cursors.Default;
+  };
+  accountRows.DrawItem+=(s,e)=>{
+   if(e.Index<0||e.Index>=currentProfiles.Count)return;
+   var row=currentProfiles[e.Index];
+   bool on=row.Key!=null&&bonusSelection.Contains(row.Key);
+   var g=e.Graphics;var state=g.Save();
+   try{
+    g.TranslateTransform(e.Bounds.X,e.Bounds.Y);
+    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+    int w=e.Bounds.Width;
+    using(var b=new SolidBrush(card))g.FillRectangle(b,0,0,w,72);
+    using(var shape=Outline(w,66,10))
+    using(var fill=new SolidBrush(on?Color.FromArgb(27,45,68):bgColor))
+    using(var line=new Pen((e.State&DrawItemState.Focus)!=0?mint:edge)){
+     g.FillPath(fill,shape);g.DrawPath(line,shape);
+    }
+    using(var pen=new Pen(on?mint:row.Key==null?edge:dim,1.6f))g.DrawEllipse(pen,14,23,19,19);
+    if(on){
+     using(var b=new SolidBrush(mint))g.FillEllipse(b,14,23,19,19);
+     using(var p=new Pen(bgColor,2.2f))g.DrawLines(p,new[]{new Point(18,32),new Point(22,36),new Point(29,29)});
+    }
+    var flags=TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis|TextFormatFlags.PreserveGraphicsTranslateTransform|TextFormatFlags.PreserveGraphicsClipping;
+    string result=null;
+    if(row.Key!=null)bonusResults.TryGetValue(row.Key,out result);
+    int right=result==null?130:192;
+    TextRenderer.DrawText(g,row.Platform,small,new Rectangle(44,9,w-right-52,18),on?mint:dim,flags|TextFormatFlags.SingleLine);
+    TextRenderer.DrawText(g,row.Name,nameFont,new Rectangle(44,28,w-right-52,28),row.Key==null?dim:Color.White,flags|TextFormatFlags.SingleLine);
+    string caption=row.State+(result==null?"":"\n"+result);
+    Color tone=result==null?(row.Active?mint:dim):result.StartsWith("✓")||result=="Bônus confirmado"?mint:orange;
+    var font=result==null?detail:small;
+    var align=flags|TextFormatFlags.Right|TextFormatFlags.WordBreak;
+    int h=Math.Min(60,TextRenderer.MeasureText(g,caption,font,new Size(right,100),align).Height);
+    TextRenderer.DrawText(g,caption,font,new Rectangle(w-right-12,(66-h)/2,right,h),tone,align);
+   }finally{g.Restore(state);}
+  };
+ }
+
  Label accountTime;
  Button refreshAccounts;
  readonly Timer accountTimer=new Timer();
@@ -146,15 +206,14 @@ partial class Hud {
  void BuildAccountTabs(Panel live,Panel history){
   var main=AccountButton(this,"Painel",336,20,90);
   var accounts=AccountButton(this,"Contas",432,20,96);
-  var page=Card(20,80,544,500,null);
+  var page=Card(20,80,544,510,null);
   Txt(page,"Contas",20,18,150,36,17,FontStyle.Bold,Color.White);
   refreshAccounts=AccountButton(page,"Atualizar",402,18,122);
   var resetEvents=AccountButton(page,"Resetar eventos",232,18,164);
   resetEvents.Click+=(s,e)=>ResetEventsDone();
-  Txt(page,"Selecione as contas para receber o bônus de login.",20,61,500,26,10,FontStyle.Regular,dim);
-  accountRows=new Panel{AutoScroll=true,BackColor=card};
-  accountRows.SetBounds(20,92,504,228);page.Controls.Add(accountRows);
-  accountTime=Txt(page,"Consultando contas…",20,320,504,22,9,FontStyle.Regular,dim);
+  Txt(page,"Clique em uma conta para marcar ou desmarcar.",16,52,510,22,9,FontStyle.Regular,dim);
+  BuildProfileList(page);
+  accountTime=Txt(page,"Consultando contas…",16,368,512,22,9,FontStyle.Regular,dim);
   BuildBonusControls(page);
   Action<bool> select=show=>{
    live.Visible=history.Visible=!show;page.Visible=show;
@@ -213,39 +272,35 @@ partial class Hud {
   if(IsDisposed||Disposing)return;
   try{
    if(bonusBusy)return;
+   int top=Math.Max(0,accountRows.TopIndex);
+   string anchor=top<currentProfiles.Count?currentProfiles[top].Key:null;
    currentProfiles=rows;
    if(!selectionLoaded)LoadSelection();
    if(selectAllNew){   // primeira vez: marca todas as contas que entram sozinhas
     foreach(var row in rows)if(row.Key!=null)bonusSelection.Add(row.Key);
     selectAllNew=false;SaveSelection();
    }
-   accountRows.SuspendLayout();
-   while(accountRows.Controls.Count>0)accountRows.Controls[0].Dispose();
-   bonusBadges.Clear();
-   int y=0;
-   foreach(var row in rows){
-    int width=rows.Count>3?478:504;
-    var box=new Panel{BackColor=bgColor};box.SetBounds(0,y,width,70);Round(box,10);accountRows.Controls.Add(box);
-    Txt(box,row.Platform,50,6,width-64,21,9,FontStyle.Bold,dim);
-    var nick=Txt(box,row.Name,50,29,width-222,34,12,FontStyle.Bold,Color.White);
-    nick.UseMnemonic=false;
-    var badge=Txt(box,(row.Active?"●  ":"")+row.State,width-166,20,150,32,10,FontStyle.Bold,row.Active?mint:dim);
-    badge.TextAlign=ContentAlignment.MiddleRight;
-    if(row.Key!=null){
-     bonusBadges[row.Key]=badge;
-     string doneAt=DoneSummary(row.Key),old;
-     // os checks somem sozinhos na virada (23h para o login; dom 23h / qui 8h para os eventos)
-     if(bonusResults.TryGetValue(row.Key,out old)&&old.StartsWith("✓")&&doneAt==null)bonusResults.Remove(row.Key);
-     if(doneAt!=null)ShowBonusResult(row,doneAt);
-     else if(bonusResults.ContainsKey(row.Key))ShowBonusResult(row,bonusResults[row.Key]);
-    }
-    var pick=new CheckBox{Enabled=row.Key!=null,Checked=row.Key!=null&&bonusSelection.Contains(row.Key),AccessibleName="Selecionar "+row.Name};
-    pick.SetBounds(17,20,30,30);box.Controls.Add(pick);
-    pick.CheckedChanged+=(s,e)=>{if(pick.Checked)bonusSelection.Add(row.Key);else bonusSelection.Remove(row.Key);SaveSelection();UpdateBonusLabel();};
-    y+=76;
+   var daily=ReadDone();var events=ReadEventsDone();
+   bool changed=accountRows.Items.Count!=rows.Count;
+   for(int i=0;i<rows.Count;i++){
+    var row=rows[i];
+    if(!changed&&(string)accountRows.Items[i]!=row.Name)changed=true;
+    if(row.Key==null)continue;
+    string old,done=DoneSummary(row.Key,daily,events);
+    if(done!=null)bonusResults[row.Key]=done;
+    else if(bonusResults.TryGetValue(row.Key,out old)&&old.StartsWith("✓"))bonusResults.Remove(row.Key);
    }
-   accountRows.ResumeLayout();UpdateBonusLabel();
-   accountTime.Text="Atualizado às "+DateTime.Now.ToString("HH:mm:ss")+"   •   Consulta automática a cada 10 segundos";
+   if(changed){
+    int index=anchor==null?-1:rows.FindIndex(r=>r.Key==anchor);
+    accountRows.BeginUpdate();
+    try{
+     accountRows.Items.Clear();
+     accountRows.Items.AddRange(rows.ConvertAll(r=>r.Name).ToArray());
+     if(rows.Count>0)accountRows.TopIndex=Math.Min(index<0?top:index,Math.Max(0,rows.Count-accountRows.ClientSize.Height/accountRows.ItemHeight));
+    }finally{accountRows.EndUpdate();}
+   }
+   accountRows.Invalidate();UpdateBonusLabel();
+   accountTime.Text="Última atualização às "+DateTime.Now.ToString("HH:mm:ss")+"   •   Atualização automática a cada 10 s";
   }finally{readingAccounts=false;if(!IsDisposed&&!Disposing)refreshAccounts.Enabled=!bonusBusy;}
  }
 }

@@ -8,7 +8,7 @@ partial class Hud {
  internal CheckBox shutdownBox;
  internal bool shutdownTest;   // modo de teste: conta e avisa, mas não desliga
  void BuildShutdownOption(Control parent,int y){
-  shutdownBox=TaskOption(parent,"Desligar o PC ao concluir tudo",y,false,false);
+  shutdownBox=TaskOption(parent,"Desligar o PC ao concluir",y,false);
   shutdownBox.Font=new Font("Segoe UI",9);shutdownBox.ForeColor=dim;
   shutdownBox.CheckedChanged+=(s,e)=>Log("DESLIGAR "+(shutdownBox.Checked?"marcado":"desmarcado"));
  }

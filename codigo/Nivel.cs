@@ -62,7 +62,7 @@ partial class Hud {
  }
  void ThemeMatchEnded(){if(themePlaying){themePlaying=false;themeOver=true;}}
  bool levelPicked;   // nesta visita à Config. do evento o nível já foi escolhido na lista
- ComboBox levelBox;
+ Button levelBox;
  static string LevelFile{get{return DataFile("nivel.txt");}}
  // nivel.txt: linha 1 = nível da turnê (0–6), linha 2 = nível dos desafios (0–5).
  static string LevelLine(int i){try{if(File.Exists(LevelFile)){var l=File.ReadAllLines(LevelFile);if(l.Length>i)return l[i].Trim();}}catch{}return "";}
@@ -78,19 +78,58 @@ partial class Hud {
   if(n<0||n>6||n==eventLevel)return;
   eventLevel=n;
   SaveLevels();
-  if(levelBox!=null&&levelBox.SelectedIndex!=n)levelBox.SelectedIndex=n;
+  if(levelBox!=null)levelBox.Text=LevelNames[n];
   Log("NIVEL da partida nos eventos: "+LevelNames[n]);
  }
- // Lista abaixo de "Evento semanal".
+ // Seletor de dificuldade com o mesmo tema do painel.
+ sealed class LevelMenuRenderer:ToolStripProfessionalRenderer {
+  readonly Hud hud;
+  public LevelMenuRenderer(Hud owner){hud=owner;RoundedEdges=false;}
+  protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e){
+   using(var pen=new Pen(hud.edge))e.Graphics.DrawRectangle(pen,0,0,e.ToolStrip.Width-1,e.ToolStrip.Height-1);
+  }
+  protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e){
+   using(var b=new SolidBrush(e.Item.Selected?hud.edge:hud.card))
+    e.Graphics.FillRectangle(b,0,0,e.Item.Width,e.Item.Height);
+  }
+  protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e){
+   bool chosen=(int)e.Item.Tag==hud.eventLevel;
+   var rect=new Rectangle(10,0,e.Item.Width-34,e.Item.Height);
+   var flags=TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine;
+   TextRenderer.DrawText(e.Graphics,e.Text,e.TextFont,rect,chosen?hud.mint:Color.White,flags);
+   if(chosen)TextRenderer.DrawText(e.Graphics,"✓",e.TextFont,new Rectangle(e.Item.Width-24,0,24,e.Item.Height),hud.mint,flags);
+  }
+ }
  void BuildLevelOption(Control parent){
-  levelBox=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,Font=new Font("Segoe UI",9),Cursor=Cursors.Hand};
-  levelBox.Items.AddRange(LevelNames);
-  levelBox.SelectedIndex=eventLevel;
-  levelBox.SetBounds(138,58,136,24);
-  levelBox.BackColor=bgColor;levelBox.ForeColor=mint;
-  Txt(parent,"Nível da turnê",14,60,120,22,9,FontStyle.Regular,dim);
-  levelBox.SelectedIndexChanged+=(s,e)=>SetEventLevel(levelBox.SelectedIndex);
-  parent.Controls.Add(levelBox);levelBox.BringToFront();
-  new ToolTip().SetToolTip(levelBox,"Nível da partida nos eventos (padrão Lenda)");
+  var menu=new ContextMenuStrip{ShowImageMargin=false,ShowCheckMargin=false,BackColor=card,
+   Renderer=new LevelMenuRenderer(this),Padding=new Padding(3),AutoSize=false,Size=new Size(148,6+30*LevelNames.Length)};
+  levelBox=new Button{Text=LevelNames[eventLevel],AccessibleName="Nível da turnê",FlatStyle=FlatStyle.Flat,
+   Font=new Font("Segoe UI",9,FontStyle.Bold),Cursor=Cursors.Hand,BackColor=bgColor,ForeColor=mint,
+   TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(8,0,24,0)};
+  levelBox.SetBounds(132,99,148,31);Round(levelBox,8);
+  levelBox.FlatAppearance.BorderSize=0;
+  levelBox.FlatAppearance.MouseOverBackColor=edge;
+  levelBox.FlatAppearance.MouseDownBackColor=card;
+  levelBox.Paint+=(s,e)=>{
+   var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   bool open=menu.Visible;
+   using(var path=Outline(levelBox.Width,levelBox.Height,8))
+   using(var pen=new Pen(open||levelBox.Focused?mint:edge))g.DrawPath(pen,path);
+   int x=levelBox.Width-18,y=levelBox.Height/2,d=open?-2:2;
+   using(var pen=new Pen(levelBox.Enabled?mint:dim,2))
+    g.DrawLines(pen,new[]{new Point(x-4,y-d),new Point(x,y+d),new Point(x+4,y-d)});
+  };
+  for(int i=0;i<LevelNames.Length;i++){
+   var item=new ToolStripMenuItem(LevelNames[i]){Tag=i,AutoSize=false,Size=new Size(142,30),Font=levelBox.Font};
+   item.Click+=(s,e)=>SetEventLevel((int)item.Tag);
+   menu.Items.Add(item);
+  }
+  menu.Opened+=(s,e)=>{menu.Items[eventLevel].Select();levelBox.Invalidate();};
+  menu.Closed+=(s,e)=>levelBox.Invalidate();
+  levelBox.Click+=(s,e)=>menu.Show(levelBox,new Point(0,levelBox.Height+3));
+  levelBox.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Down||e.KeyCode==Keys.Up){e.SuppressKeyPress=true;levelBox.PerformClick();}};
+  levelBox.Disposed+=(s,e)=>menu.Dispose();
+  Txt(parent,"Nível da turnê",18,99,111,31,10,FontStyle.Bold,Color.White).TextAlign=ContentAlignment.MiddleLeft;
+  parent.Controls.Add(levelBox);
  }
 }

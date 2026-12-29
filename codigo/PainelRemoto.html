@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080e18">
+<title>Efootball Bot BR</title>
+<link rel="icon" href="/logo.png?v=br2"><link rel="apple-touch-icon" href="/logo.png?v=br2">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffc35b;--ink:#080e18;--card:#121f32;--edge:#283d54;--muted:#aec1d7}
+body{margin:0;background:var(--ink);color:#f4f7ff;font:15px/1.4 system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:14px 14px max(22px,env(safe-area-inset-bottom))}
+header,nav,.row,label,.stat{display:flex;align-items:center;gap:10px}
+header{margin:3px 0 15px}header img{width:44px;height:44px}
+h1{font:italic 900 clamp(17px,5vw,23px) Arial;margin:0;color:var(--gold);letter-spacing:-.6px}
+small,#info,pre,#ver,.sub{color:var(--muted);font-size:13px}
+#ver{font-size:11px;margin-top:3px}
+#status{margin-left:auto;background:#1c3049;color:#c4d4e7;font-size:12px;font-weight:700;border-radius:20px;padding:7px 11px;max-width:38%;overflow-wrap:anywhere}
+#status.active{color:#80ecc3;background:#113830}
+nav{background:#101c2e;border-radius:13px;padding:4px;gap:4px;margin-bottom:12px}
+button,select,input,label{cursor:pointer;touch-action:manipulation}
+button,select{border:0;border-radius:10px;font:inherit;font-weight:700;background:var(--edge);color:white;min-height:44px}
+button{flex:1;padding:8px 10px}
+nav button{background:none;color:var(--muted);font-size:14px}
+nav [aria-pressed=true],#go{background:var(--gold);color:var(--ink)}
+button:active:enabled{filter:brightness(.85)}
+:disabled{cursor:default;opacity:.56}
+#stop{background:#b92845}
+.deck,.stack{display:grid;gap:12px;align-content:start;min-width:0}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px;min-width:0;overflow-wrap:anywhere}
+h2,.kicker{margin:0;color:var(--gold);font-size:11px;letter-spacing:1.25px;font-weight:800;text-transform:uppercase}
+.row{justify-content:space-between}
+#stage{font-size:21px;line-height:1.2;margin:6px 0;font-weight:750}
+#info,#playing,.result,pre{white-space:pre-line}
+#playing{font-weight:700;color:var(--gold);margin-top:8px}
+.action{display:flex;gap:8px;margin-top:13px}
+#msg{color:var(--gold);font-size:13px;margin:8px 0 0}
+#msg:empty,[hidden]{display:none!important}
+.arena{aspect-ratio:16/9;position:relative;border-radius:12px;overflow:hidden;display:grid;place-content:center;text-align:center;background:linear-gradient(#07122326,#07122344),url(/estadio.jpg?v=2) center/cover}
+.arena b{font:italic 900 clamp(23px,7vw,38px) Arial;letter-spacing:-1px;text-shadow:0 2px 6px #000}
+.arena em,.result{color:var(--gold)}
+.arena .kicker{letter-spacing:3px;margin-bottom:7px}
+#tela{position:absolute;inset:0;width:100%;height:100%;background:black;object-fit:contain}
+#shot{position:absolute;bottom:9px;right:10px;background:#080e18db;color:white;padding:3px 8px;border-radius:6px;font-size:11px}
+.stat{margin-top:13px;justify-content:space-around;text-align:center}
+.stat div{flex:1;min-width:0}.stat div+div{border-left:1px solid var(--edge)}
+.stat b{display:block;font:italic 800 19px Arial;margin-top:5px}
+.stat small{font-size:11px}
+label,.difficulty{min-height:48px;justify-content:space-between;font-weight:600;font-size:14px}
+label+label{border-top:1px solid var(--edge)}
+.tasks h2{margin-bottom:5px}
+.difficulty{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:54px;border-top:1px solid var(--edge)}
+.difficulty+label{border-top:1px solid var(--edge)}
+.difficulty button{flex:none;width:49%;max-width:195px;display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:var(--gold);border:1px solid #38516b;font-size:14px}
+.difficulty button:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-right:4px}
+dialog{width:min(350px,92vw);padding:12px;border:1px solid #38516b;border-radius:16px;background:var(--card);color:white;max-height:90dvh}
+dialog::backdrop{background:#030912bd}
+dialog button{background:transparent;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center}
+dialog button[aria-pressed=true]{background:#21354e;color:var(--gold)}
+dialog button[aria-pressed=true]:after{content:'✓'}
+dialog button:focus-visible,.difficulty button:focus-visible{outline:2px solid var(--gold)}
+dialog h2{padding-left:10px}
+#closeLevels{flex:none;width:44px;justify-content:center;font-size:22px;color:var(--muted)}
+input{appearance:none;margin:0;flex:none;width:42px;height:24px;border-radius:22px;background:#50637d;padding:4px}
+input:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:white}
+input:checked{background:var(--gold)}input:checked:before{transform:translateX(18px);background:var(--ink)}
+.note{color:#ffbd72;font-size:12px;margin:4px 0 0}
+#accs{display:grid;gap:7px;margin-top:12px}
+.acc{background:var(--ink);padding:11px 12px;border-radius:12px;border:1px solid var(--edge);min-height:72px;justify-content:flex-start;content-visibility:auto;contain-intrinsic-size:auto 76px}
+.acc.picked{background:#1b2d44;border-color:#415676}
+.acc input{width:22px;height:22px;padding:0;border:2px solid #89a1be;background:transparent}
+.acc input:before{display:none}.acc input:checked{background:var(--gold);border-color:var(--gold)}
+.acc input:checked:before{display:block;transform:none;content:'✓';text-align:center;font:bold 15px/18px Arial;width:18px;color:var(--ink);background:none}
+.acc span{min-width:0}.acc small,.acc b{display:block}.acc small{font-size:11px}.picked .platform,#count{color:var(--gold)}
+.details{margin-left:auto;text-align:right;max-width:45%;font-size:12px;color:var(--muted)}
+#log{min-width:0;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace;color:var(--muted)}
+#log div{padding:9px 0;white-space:pre-wrap;border-bottom:1px solid var(--edge)}
+#log div:last-child{border:0;padding-bottom:0}
+#more{flex:none;color:var(--gold);background:none;font-size:13px;padding:0 3px}
+@media(min-width:740px){.deck{grid-template-columns:1.15fr 1fr;align-items:start}main{padding:22px}}
+@media(max-width:370px){main{padding:10px}.card{padding:11px}header{gap:6px}header img{width:36px;height:36px}#status{padding:6px;font-size:11px}label,.difficulty{font-size:13px}}
+</style></head>
+<body><main>
+<header><img src="/logo.png?v=br2" alt=""><div><h1>Efootball Bot BR</h1><div id="ver">Painel remoto</div></div><span id="status">Conectando…</span></header>
+<nav aria-label="Seções"><button id="panelTab" aria-pressed="true" aria-controls="panel">Painel</button><button id="accountsTab" aria-pressed="false" aria-controls="accounts">Contas <span id="total"></span></button></nav>
+<div class="deck"><div class="stack">
+<section class="card">
+<div class="row"><h2>Etapa atual</h2><small id="time"></small></div>
+<div id="stage">Aguardando o PC</div><div id="info"></div><div id="playing"></div>
+<div class="action"><button disabled id="go">▶  Ativar bot</button><button disabled id="stop" hidden>■  Desativar</button></div>
+<div id="msg" role="status"></div></section>
+<section class="card" id="panel">
+<div class="arena"><div class="kicker">Evento semanal</div><b>PRÉVIA <em>DO JOGO</em></b><img id="tela" alt="Captura do jogo" hidden><span id="shot">Aguardando jogo</span></div>
+<div class="stat"><div><small>Partidas</small><b id="matches">0</b></div><div><small>Replays pulados</small><b id="replays">0</b></div><div><small>Comandos</small><b id="sent">0</b></div></div>
+</section>
+<section class="card" id="accounts" hidden><div class="row"><h2>Contas</h2><small id="count"></small></div><div id="accs"></div></section>
+</div><div class="stack">
+<section class="card tasks"><h2>Tarefas por conta</h2>
+<label>Login diário<input disabled type="checkbox" id="daily"></label>
+<label>Evento semanal<input disabled type="checkbox" id="weekly"></label>
+<div class="difficulty"><span id="levelTitle">Nível da turnê</span><button disabled id="level" aria-haspopup="dialog" aria-labelledby="levelTitle level">…</button></div>
+<div class="difficulty"><span id="clevelTitle">Nível dos desafios</span><button disabled id="clevel" aria-haspopup="dialog" aria-labelledby="clevelTitle clevel">…</button></div>
+<label>Pegar habilidades<input disabled type="checkbox" id="skills"></label></section>
+<section class="card tasks"><h2>Execução</h2>
+<label>Evento em segundo plano<input disabled type="checkbox" id="mini"></label>
+<label>Desligar o PC ao concluir<input disabled type="checkbox" id="shutdown"></label>
+<p class="note">{{PAD}}</p></section>
+<section class="card"><div class="row"><h2>Atividade da sessão</h2><button id="more" hidden aria-expanded="false">Ver tudo</button></div><div id="log"></div></section>
+</div></div></main><dialog id="levelsDialog" aria-labelledby="levelsTitle"><div class="row"><h2 id="levelsTitle"></h2><button id="closeLevels" aria-label="Fechar">×</button></div><div id="choices"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function text(el,value){const v=String(value??'');if(el.textContent!==v)el.textContent=v}
+const flags={daily:'diario',weekly:'semanal',skills:'habilidades',mini:'mini',shutdown:'desligar'};
+let last,online=false,pending=false,timer,reading,accountsOpen=false,dirty=true;
+function tab(open){
+ accountsOpen=open;
+ $('panelTab').setAttribute('aria-pressed',!open);
+ $('accountsTab').setAttribute('aria-pressed',open);
+ $('panel').hidden=open;$('accounts').hidden=!open;
+ if(open&&last&&dirty)renderAccounts(last);
+ scheduleShot();
+}
+$('panelTab').onclick=()=>tab(false);
+$('accountsTab').onclick=()=>tab(true);
+const cards=new Map();
+function renderAccounts(s){
+ const keep=new Set(),box=$('accs');
+ s.accounts.forEach((a,i)=>{
+  const key=a.key||'missing-'+i;
+  keep.add(key);
+  let row=cards.get(key);
+  if(!row){
+   row=document.createElement('label');row.className='acc';
+   row.innerHTML='<input type="checkbox"><span><small class="platform"></small><b></b></span><span class="details"><span></span><small class="result"></small></span>';
+   row.fields=row.querySelectorAll('input,.platform,b,.details span,.result');
+   row.fields[0].onchange=e=>send({a:'conta',key,v:+e.target.checked});
+   cards.set(key,row);
+  }
+  const [pick,platform,name,state,result]=row.fields;
+  pick.checked=a.selected;pick.disabled=!a.key||s.busy||pending||!online;
+  row.classList.toggle('picked',a.selected);
+  text(name,a.name);text(platform,a.platform);text(state,a.key&&a.key===s.playingKey?'Em jogo':a.state);
+  text(result,a.done||a.result);
+  if(box.children[i]!==row)box.insertBefore(row,box.children[i]||null);
+ });
+ for(const [key,row] of cards)if(!keep.has(key)){row.remove();cards.delete(key)}
+ const n=s.accounts.filter(a=>a.selected).length;
+ text($('count'),n===1?'1 selecionada':n+' selecionadas');
+ if(!s.accounts.length)text($('count'),'Consultando contas…');
+ dirty=false;
+}
+function lock(){
+ if((!online||last?.busy)&&levelsDialog.open)levelsDialog.close();
+ const blocked=pending||!online;
+ $('go').disabled=blocked||last?.busy||!(last?.daily||last?.weekly||last?.skills);
+ $('stop').disabled=blocked||!last?.busy;
+ for(const id of [...Object.keys(flags),'level','clevel'])
+  $(id).disabled=blocked||(id!=='shutdown'&&last?.busy)||(id==='mini'&&!last?.weekly);
+ if(accountsOpen&&last){
+  if(pending||!online){for(const row of cards.values())row.fields[0].disabled=true}
+  else renderAccounts(last);
+ }
+}
+let expanded=false;
+function activity(lines){
+ const log=$('log'),limit=expanded?lines.length:Math.min(3,lines.length);
+ $('more').hidden=lines.length<=3;
+ for(let i=0;i<limit;i++)text(log.children[i]||log.appendChild(document.createElement('div')),lines[i]);
+ while(log.children.length>limit)log.lastChild.remove();
+}
+$('more').onclick=()=>{
+ expanded=!expanded;text($('more'),expanded?'Recolher':'Ver tudo');
+ $('more').setAttribute('aria-expanded',expanded);activity(last.log);
+};
+function render(s){
+ last=s;online=true;
+ for(const id of ['status','stage','time','matches','replays','sent'])text($(id),s[id]);
+ $('status').classList.toggle('active',s.busy);
+ text($('ver'),(s.version||'Painel remoto').split(' • ')[0]+' · Painel remoto');
+ text($('info'),s.busy?s.info:(s.bonusInfo||s.info));
+ text($('playing'),s.playing?'Em jogo · '+s.playing:'');
+ $('go').hidden=s.busy;$('stop').hidden=!s.busy;
+ for(const id of ['level','clevel']){
+  text($(id),s[id+'s'][s[id]]);
+ }
+ for(const id of Object.keys(flags))$(id).checked=s[id];
+ text($('total'),'· '+s.accounts.length);dirty=true;
+ activity(s.log);
+ lock();
+}
+async function request(path,options={},timeout=8000){
+ const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),timeout);
+ try{
+  const r=await fetch(path,{...options,signal:controller.signal,cache:'no-store'});
+  if(!r.ok)throw Error(r.status);
+  return await (path==='/status'?r.json():r.text());
+ }finally{clearTimeout(deadline)}
+}
+function offline(){
+ online=false;text($('status'),'Sem conexão');$('status').classList.remove('active');lock();
+}
+let revision=0;
+async function load(){
+ clearTimeout(timer);
+ if(document.hidden||pending||reading)return;
+ const current=revision;
+ reading=true;
+ try{const s=await request('/status');if(current===revision)render(s)}
+ catch{if(current===revision)offline()}
+ finally{
+  reading=false;
+  if(!document.hidden&&!pending)timer=setTimeout(load,current!==revision?0:!online?4000:last.busy?1500:3000);
+ }
+}
+async function send(args){
+ if(pending||!online)return;
+ pending=true;revision++;clearTimeout(timer);lock();
+ text($('msg'),'Salvando…');
+ try{
+  text($('msg'),await request('/acao?'+new URLSearchParams(args),{method:'POST',headers:{'X-Bot':'1'}},15000));
+ }catch{text($('msg'),'Sem confirmação. Confira o estado no PC.');offline()}
+ finally{pending=false;load()}
+}
+for(const [id,a] of Object.entries(flags))$(id).onchange=e=>send({a,v:+e.target.checked});
+const levelsDialog=$('levelsDialog');
+$('closeLevels').onclick=()=>levelsDialog.close();
+levelsDialog.onclick=e=>{if(e.target===levelsDialog)levelsDialog.close()};
+for(const id of ['level','clevel'])$(id).onclick=()=>{
+ text($('levelsTitle'),$(id+'Title').textContent);
+ const choices=$('choices');
+ choices.replaceChildren();
+ last[id+'s'].forEach((name,n)=>{
+  const btn=document.createElement('button');
+  text(btn,name);btn.setAttribute('aria-pressed',n===last[id]);
+  btn.onclick=()=>{
+   levelsDialog.close();
+   if(!$(id).disabled&&last[id]!==n)send({a:id==='level'?'nivel':'nivelDesafio',n});
+  };
+  choices.appendChild(btn);
+ });
+ levelsDialog.showModal();
+ choices.children[last[id]].focus();
+};
+$('go').onclick=()=>send({a:'ativar'});
+$('stop').onclick=()=>send({a:'desativar'});
+let visible=false,stream=null,retryTimer;
+const screenImage=$('tela');
+function scheduleShot(){
+ clearTimeout(retryTimer);
+ if(!visible||document.hidden||accountsOpen){
+  if(stream)stream.abort();
+  stream=null;screenImage.hidden=true;
+  text($('shot'),'Prévia pausada');
+ }else if(!stream)watch();
+}
+async function watch(){
+ const session=new AbortController();
+ stream=session;
+ let deadline,queued,decoding=false;
+ function watchdog(){
+  clearTimeout(deadline);
+  deadline=setTimeout(()=>session.abort(),5000);
+ }
+ async function display(){
+  if(decoding)return;
+  decoding=true;
+  try{
+   while(queued&&!session.signal.aborted){
+    const bytes=queued;queued=null;
+    const url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+    try{
+     const next=new Image();next.src=url;await next.decode();
+     if(!session.signal.aborted&&available){
+      screenImage.src=url;screenImage.hidden=false;
+      text($('shot'),'● AO VIVO');
+      if(lastUrl)URL.revokeObjectURL(lastUrl);
+      lastUrl=url;
+     }else URL.revokeObjectURL(url);
+    }catch{URL.revokeObjectURL(url)}
+   }
+  }finally{decoding=false}
+ }
+ let lastUrl,available=false;
+ try{
+  watchdog();
+  const response=await fetch('/previa',{signal:session.signal,cache:'no-store'});
+  if(!response.ok)throw Error(response.status);
+  const reader=response.body.getReader();
+  const header=new Uint8Array(4);
+  let part=header,used=0;
+  while(!session.signal.aborted){
+   const {value,done}=await reader.read();
+   if(done)break;
+   for(let pos=0;pos<value.length;){
+    const n=Math.min(part.length-used,value.length-pos);
+    part.set(value.subarray(pos,pos+n),used);pos+=n;used+=n;
+    if(used!==part.length)continue;
+    used=0;
+    if(part===header){
+     const size=new DataView(header.buffer).getUint32(0,true);
+     if(size>2097152)throw Error('Quadro inválido');
+     if(size){part=new Uint8Array(size);continue}
+     available=false;queued=null;screenImage.hidden=true;
+     text($('shot'),'Aguardando jogo');
+    }else{
+     available=true;queued=part;part=header;
+     display();
+    }
+    watchdog();
+   }
+  }
+ }catch{}finally{
+  session.abort();clearTimeout(deadline);
+  if(lastUrl)URL.revokeObjectURL(lastUrl);
+  if(stream===session){
+   stream=null;screenImage.hidden=true;text($('shot'),'Reconectando…');
+   retryTimer=setTimeout(scheduleShot,1400);
+  }
+ }
+}
+new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;scheduleShot()}).observe(document.querySelector('.arena'));
+document.addEventListener('visibilitychange',()=>{load();scheduleShot()});
+window.addEventListener('pagehide',()=>{if(stream)stream.abort()});
+window.addEventListener('pageshow',scheduleShot);
+load();
+</script></body></html>

@@ -406,12 +406,12 @@ partial class Hud {
   }
  }
 
- // ---- Início pelo painel ou por "eFootball Bot.exe habilidades N" ----
+ // ---- Início pelo painel ou por "Efootball Bot BR.exe habilidades N" ----
  readonly List<string> skillsGot=new List<string>();
  void BuildSkillButton(){
   run.Width=184;Round(run,12);
-  skillButton=Btn("Pegar\nhabilidades",420,56,edge,Color.White);
-  skillButton.SetBounds(776,420,104,56);Round(skillButton,12);skillButton.Font=new Font("Segoe UI",9,FontStyle.Bold);
+  skillButton=Btn("Habilidades\navulsas",534,56,edge,Color.White);
+  skillButton.SetBounds(776,534,104,56);Round(skillButton,12);skillButton.Font=new Font("Segoe UI",9,FontStyle.Bold);
   skillButton.Click+=(s,e)=>{
    if(running||bonusBusy)return;
    if(MessageBox.Show(this,"Vai contratar jogadores normais de preço 0 (nunca goleiro) e gastar as fichas de habilidade aleatória da conta aberta, uma por jogador, até acabarem.\n\nDeixe o jogo aberto no menu inicial. Começar?","Pegar habilidades",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes)StartSkills(SkillMax);

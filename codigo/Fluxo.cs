@@ -500,7 +500,7 @@ partial class Hud {
   if(args.Length>0&&args[0]=="telegram"){   // teste: manda uma mensagem e mostra se deu certo
    string err=null;
    try{if(TelegramConfig()==null)err="Crie o telegram.txt na pasta dados, com o token do seu bot na 1ª linha.";
-    else Notify("✅ Teste do eFootball Bot: avisos do Telegram funcionando.").Wait();}
+    else Notify("✅ Teste do Efootball Bot BR: avisos do Telegram funcionando.").Wait();}
    catch(Exception ex){err=ex.Message;}
    MessageBox.Show(err??"Mensagem enviada. Se não chegou, veja \"TELEGRAM falha\" em logs\\evento.log.","Telegram");
    return 0;

@@ -20,17 +20,10 @@ partial class Hud {
  string lastBonusLog;
  bool errorPending;
  bool autoConfirm;   // ativado pelo celular ou pela linha de comando: não pergunta antes de reiniciar a Steam, só nesta vez
- readonly Dictionary<string,Label> bonusBadges=new Dictionary<string,Label>();
  readonly Dictionary<string,string> bonusResults=new Dictionary<string,string>();
  void ShowBonusResult(Profile p,string result){
   bonusResults[p.Key]=result;
-  Label badge;
-  if(!bonusBadges.TryGetValue(p.Key,out badge))return;
-  bool three=result.Contains("\n");
-  badge.SetBounds(badge.Left,three?2:8,badge.Width,three?66:54);
-  badge.Font=new Font("Segoe UI",three?8:9,FontStyle.Bold);
-  badge.Text=p.State+"\n"+result;
-  badge.ForeColor=result=="Bônus confirmado"||result.StartsWith("✓")?mint:orange;
+  if(accountRows!=null)accountRows.Invalidate();
  }
 
  // Contas já coletadas no dia do jogo, salvas em coletas.txt ("chave|dia|hora").
@@ -102,7 +95,11 @@ partial class Hud {
  static string EventsText(string when){return "✓ Eventos até "+NextEventsText();}
  // Linhas de check da conta (login do dia e eventos da semana); null se não tem nenhum.
  static string DoneSummary(string key){
-  string d=DoneToday(key),e=EventsDone(key);
+  return DoneSummary(key,ReadDone(),ReadEventsDone());
+ }
+ static string DoneSummary(string key,Dictionary<string,string> daily,Dictionary<string,string> events){
+  if(key==null)return null;
+  string d,e;daily.TryGetValue(key,out d);events.TryGetValue(key,out e);
   if(d==null&&e==null)return null;
   return (d!=null?DoneText(d):"")+(d!=null&&e!=null?"\n":"")+(e!=null?EventsText(e):"");
  }
@@ -130,9 +127,9 @@ partial class Hud {
   return false;
  }
  void BuildBonusControls(Panel page){
-  bonusInfo=Txt(page,"Feche o eFootball antes de iniciar. A troca de conta reinicia a Steam.",20,347,504,61,10,FontStyle.Regular,dim);
-  bonusSummary=Txt(page,"",20,413,504,66,10,FontStyle.Bold,mint);
-  bonusSummary.BackColor=bgColor;bonusSummary.TextAlign=ContentAlignment.MiddleCenter;
+  bonusInfo=Txt(page,"Feche o eFootball antes de iniciar. A troca de conta reinicia a Steam.",16,394,512,56,9,FontStyle.Regular,dim);
+  bonusSummary=Txt(page,"",16,454,512,42,10,FontStyle.Bold,mint);
+  Round(bonusSummary,10);bonusSummary.BackColor=bgColor;bonusSummary.TextAlign=ContentAlignment.MiddleCenter;
   FormClosing+=(s,e)=>{if(bonusBusy){e.Cancel=true;CancelDaily();}};
   bonusInfo.TextChanged+=(s,e)=>{
    if(bonusBusy&&!running)info.Text=bonusInfo.Text;
@@ -153,8 +150,7 @@ partial class Hud {
  void UpdateBonusLabel(){
   var n=SelectedBonus().Count;
   bonusSummary.Text=bonusBusy?"Fila ativa • clique em Desativar para parar":
-   (n==0?"Nenhuma conta selecionada":n==1?"1 conta selecionada":n+" contas selecionadas")+
-   "\nMarque as tarefas no Painel e clique em Ativar.";
+   (n==0?"Nenhuma conta selecionada":n==1?"1 conta selecionada":n+" contas selecionadas");
  }
  static bool AnyProcess(string name){
   bool open=false;foreach(var p in Process.GetProcessesByName(name))using(p)open|=Alive(p);return open;
@@ -222,12 +218,6 @@ partial class Hud {
      foreach(var row in currentProfiles.Where(x=>x.Platform!="XBOX"&&x.Key!=null)){
       row.Active=row.Key==p.Key;
       row.State=row.Active?"Conectada":"Salva";
-      string result;
-      if(bonusResults.TryGetValue(row.Key,out result))ShowBonusResult(row,result);
-      else if(bonusBadges.ContainsKey(row.Key)){
-       bonusBadges[row.Key].Text=row.State;
-       bonusBadges[row.Key].ForeColor=row.Active?mint:dim;
-      }
      }
      ShowBonusResult(p,"Sessão confirmada");
     }
@@ -296,7 +286,7 @@ partial class Hud {
    if(queueDone)ShutdownIfAsked(TasksText());
   }
  }
- // "eFootball Bot.exe login": espera as contas carregarem e inicia o login diário das contas marcadas.
+ // "Efootball Bot BR.exe login": espera as contas carregarem e inicia o login diário das contas marcadas.
  // "login eventos" também joga os eventos semanais em cada conta.
  async void AutoLogin(bool events){
   for(int i=0;i<40&&currentProfiles.Count==0;i++)await Task.Delay(500);
