@@ -1,5 +1,10 @@
 # Histórico de mudanças
 
+## 29/12/2026 — 1.97
+
+- Pegar habilidades: se o jogador recém-contratado não for o primeiro da lista Jogadores, o bot abre Ação (X, o quadrado no controle do PlayStation) e coloca a lista em ordem de contratação. Se ele ainda não aparecer em primeiro, inverte a ordem com o Y. Antes o bot parava ali, sem treinar ninguém.
+- A conferência do nome continua: o bot só treina o jogador que acabou de contratar.
+
 ## 28/12/2026 — 1.96
 
 - O programa agora se chama **Efootball Bot BR**, com escudo novo, e o arquivo é `Efootball Bot BR.exe`. Se o `eFootball Bot.exe` antigo ainda estiver na pasta, ele é atualizado junto, para os atalhos antigos continuarem funcionando.

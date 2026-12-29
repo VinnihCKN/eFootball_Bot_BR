@@ -186,6 +186,25 @@ partial class Hud {
   return up>down;
  }
 
+ // Painel cinza que abre do lado direito (Ordenar, Ação).
+ static bool RightPanel(Bitmap b){
+  foreach(var p in new[]{new Point(668,20),new Point(668,400),new Point(668,610),new Point(1264,20),new Point(1264,400),new Point(1264,610)}){
+   var c=b.GetPixel(p.X,p.Y);if(c.R<28||c.R>60||Math.Abs(c.R-c.G)>6||Math.Abs(c.G-c.B)>8)return false;
+  }
+  return true;
+ }
+ // Linha em foco do painel aberto em Jogadores: "contract" = ordem de contratação, "sort" = Ordenar, "" = outra (nunca apertar: pode ser Dispensar).
+ static string ArrangeRow(Bitmap b,int row,out string read){
+  read="";
+  foreach(int z in new[]{3,4,2,1,6,5}){
+   string t=Zoom(b,new Rectangle(696,row-16,500,32),z);if(t.Length>read.Length)read=t;
+   if(Regex.IsMatch(t,@"(?i)dispensar|renovar|excluir"))return "";
+   if(Regex.IsMatch(t,@"(?i)\b(ordem|data)\s+d[eao]\s+(contrat|aquisi)|^\W*(contrata[cç]|aquisi[cç])"))return "contract";
+   if(Regex.IsMatch(t,@"(?i)\b[o0]rdenar\b"))return "sort";
+  }
+  return "";
+ }
+
  // Tela fora do caminho: "partida" = jogo rolando (não abandona); "A …" = aviso que só se confirma; "B …" = volta.
  static string SkillWayBack(Bitmap b,string t){
   string k=Read(b);
@@ -208,6 +227,7 @@ partial class Hud {
  int SkillLoop(IntPtr h,int limit,CancellationToken token){
   int learned=0,tokens=-1,lost=0,backs=0,steps=0,rights=0,downs=0,again=0,menu=0;
   string hired="",offered="",state="",seen="";bool paid=false,spent=false,done=false,turned=false;int sorts=0;
+  bool arranging=false,flip=false,back=false;int arranged=0,opens=0,moves=0,lastRow=-1;var step=Xbox360Button.Down;   // ordem da lista Jogadores
   var refused=new HashSet<string>();
   var cycle=Stopwatch.StartNew();var since=Stopwatch.StartNew();
   Action<Xbox360Button,int> press=(k,ms)=>{token.ThrowIfCancellationRequested();PadHold(k,90);Thread.Sleep(ms);};
@@ -225,7 +245,7 @@ partial class Hud {
      if(state!="menu"){state="menu";since.Restart();menu=0;}
      if(done){
       if(spent){learned++;Log("HABILIDADES "+learned+" feita(s), restam "+tokens+" ficha(s)");}
-      done=spent=paid=false;sorts=0;hired=offered=seen="";
+      done=spent=paid=false;sorts=0;arranging=back=false;arranged=opens=0;hired=offered=seen="";
       cycle.Restart();steps=0;
      }
      backs=lost=0;
@@ -239,6 +259,15 @@ partial class Hud {
      continue;
     }
     string text=ReadBonusText(b).Result,now=SkillScreen(b,text);
+    if(arranging){
+     if(now!="tutorial"&&now!="wait"&&RightPanel(b))now="arrange";
+     else if(now=="players"||now=="player"||now=="team")arranging=false;
+     else if(now!="tutorial"&&now!="wait"){   // o painel de Ação abriu diferente do esperado: guarda a tela e não aperta nada às cegas
+      if(++moves<30){Thread.Sleep(400);continue;}
+      lastThumb=null;Snap(b,"habilidade-ordenar");Log("HABILIDADES texto na tela: "+text);press(Xbox360Button.B,1200);
+      throw new SkillStop("Não reconheci a tela para ordenar os jogadores. "+hired+" foi contratado(a) e ficou sem treinar.");
+     }
+    }
     if(now!=state){state=now;since.Restart();again=0;}
     if(now=="wait"){Thread.Sleep(600);continue;}
     if(now!="")lost=0;
@@ -262,6 +291,24 @@ partial class Hud {
      if(sorts==2){if(!turned){turned=true;press(Xbox360Button.Y,700);continue;}}
      else if(!SortUp(b)){if(++again>8)throw new SkillStop("Não consegui ordenar pelo menor preço.");press(Xbox360Button.Y,700);continue;}
      press(Xbox360Button.A,2000);continue;
+    }
+    if(now=="arrange"){   // Jogadores > Ação: põe a lista em ordem de contratação
+     int row=WhiteRow(b,1100,100,625,28);
+     if(row<0){Thread.Sleep(400);continue;}
+     string read,kind=ArrangeRow(b,row,out read);
+     if(kind=="contract"){
+      if(moves>=100){moves++;press(Xbox360Button.B,1500);continue;}   // já escolheu e o painel continuou aberto
+      if(flip){flip=false;press(Xbox360Button.Y,800);continue;}   // já estava nessa ordem, mas ao contrário
+      arranged++;Log("HABILIDADES ordenando os jogadores por \""+read+"\"");moves=100;press(Xbox360Button.A,2000);continue;
+     }
+     if(kind=="sort"){moves=0;lastRow=-1;step=Xbox360Button.Down;press(Xbox360Button.A,1300);continue;}
+     Log("HABILIDADES opção em Ação: "+read);
+     if(++moves>24){
+      lastThumb=null;Snap(b,"habilidade-ordenar");Log("HABILIDADES texto na tela: "+text);press(Xbox360Button.B,1200);
+      throw new SkillStop("Não achei a ordem de contratação em Jogadores. "+hired+" foi contratado(a) e ficou sem treinar.");
+     }
+     if(row==lastRow)step=step==Xbox360Button.Down?Xbox360Button.Up:Xbox360Button.Down;   // fim da lista: procura para o outro lado
+     lastRow=row;press(step,600);continue;
     }
     if(now=="market"){
      if(hired!=""){press(Xbox360Button.B,1800);continue;}
@@ -327,6 +374,13 @@ partial class Hud {
      bool first=White(b,560,150)&&White(b,560,235);
      if(first&&SameName(card,hired)&&Regex.IsMatch(level,@"(?i)vel\s*[1lI]\s*/")){press(Xbox360Button.A,2300);continue;}
      if(++again<6){Thread.Sleep(500);continue;}
+     if(!first&&arranged>0&&!back){back=true;press(Xbox360Button.B,1800);continue;}   // foco fora do primeiro: sai e entra de novo na lista
+     // lista em outra ordem: Ação (X, o quadrado) > ordem de contratação. Na 2ª vez inverte com Y.
+     if(arranged<2&&opens<5){
+      opens++;arranging=true;back=false;flip=arranged>0;moves=0;lastRow=-1;step=Xbox360Button.Down;again=2;
+      Log("HABILIDADES o primeiro da lista não é "+hired+" (li \""+card+"\"): ordenando por contratação");Snap(b,"habilidade-jogador");
+      say("Habilidade "+(learned+1)+" • ordenando os jogadores");press(Xbox360Button.X,1500);continue;
+     }
      Snap(b,"habilidade-jogador");
      throw new SkillStop("O primeiro da lista não é "+hired+" (li \""+card+" "+level+"\"): não treinei ninguém.");
     }
