@@ -178,7 +178,10 @@ partial class Hud {
   if(Near(b,"timeAviso",350,268,.90,6))return "teamNotice";
   if(Near(b,"desafioFalhou",400,388,.90,6)&&BlueButton(b,549))return "teamFail";   // "Falha ao concluir o desafio N" → OK
   if(Near(b,"painelFalhou",506,146,.90,4)&&PlayOff(b))return "teamLost";   // painel depois da derrota, com À partida apagado → Voltar
-  if(Near(b,"timeLista",862,210,.90,4))return "teamList";
+  if(Near(b,"timeLista",862,210,.90,4))return NationList(b);
+  // Evento de seleções (ex.: Legend: Elite Nations): antes da lista de times, pede a região e a categoria.
+  if(Near(b,"selecaoRegiao",850,404,.90,4)){int at=TileFocus(b);return at<0||at>9?"":"teamRegion"+at;}
+  if(Near(b,"selecaoCategoria",836,404,.90,4))return "teamGroup";
   if(Near(b,"timeAdversario",382,388,.90,6)&&BlueButton(b,549))return "teamFoe";
   if(Near(b,"timeEmprestimo",434,362,.90,6)&&BlueButton(b,577))return "teamLoan";
   // Lista de níveis aberta pela Config. do evento: Normal, Craque e Lenda.
@@ -300,8 +303,9 @@ partial class Hud {
    if(!verified)return "A";
    verified=false;pre=true;return "X";
   }
-  if(k=="ready"){verified=true;return "D";}
+  if(k=="ready"){if(inTheme)themeFixed=true;verified=true;return "D";}
   if(k.StartsWith("cover")){
+   NationReset();
    inTheme=false;
    tour=k=="coverT";
    if(extraMode&&k=="coverD"){extraMove=true;return "D";}   // partida extra é só em turnê, que dá para repetir
@@ -316,6 +320,7 @@ partial class Hud {
    return f<eventLevel?"B":"U";
   }
   if(k.StartsWith("tcfg")){
+   if(inTheme)themeFixed=false;
    char row=k[4];bool lenda=k[5]=='L',auto=k[6]=='A',flex=k[7]=='F';
    // nível: com Lenda escolhido, abre a lista se não estiver em Lenda; com outro nível, abre uma vez e escolhe
    if(row=='0'&&inTheme)return (themeRow==2?lenda:levelPicked)?"B":"X";
@@ -361,8 +366,10 @@ partial class Hud {
   if(k.StartsWith("theme"))return ThemeChoose(k[5]-'0');
   if(k=="teamFail"){ThemeFailed();failSeen=true;return "X";}
   if(k=="teamLost"){if(!failSeen)ThemeFailed();failSeen=false;verified=post=false;return "D";}   // volta à lista para jogar o desafio de novo
-  if(k=="teamNotice"||k=="teamList"||k=="teamEnter"||k=="teamFoe"||k=="teamLoan"||k=="pickEnter")return "X";   // fica com o clube em foco; dá para trocar na Config. do evento
+  if(k.StartsWith("teamRegion")||k=="teamGroup"||k.StartsWith("teamList"))return NationChoose(k);
+  if(k=="teamNotice"||k=="teamEnter"||k=="teamFoe"||k=="teamLoan"||k=="pickEnter")return "X";   // fica com o clube em foco; dá para trocar na Config. do evento
   if(k=="teamCancel"||k=="pickCancel")return "U";
+  if(k.StartsWith("challenge")&&themeLeave)return ThemeGiveUp();
   if(k.StartsWith("challenge")){nowChallenge=k;verified=post=false;return "X";}
   if(k=="cancel")return "U";
   // Evento de desafio: anda até o nível escolhido (padrão Profissional, 4ª linha) e confirma.

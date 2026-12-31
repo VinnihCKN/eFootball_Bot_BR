@@ -118,6 +118,10 @@ O evento termina quando o prêmio principal já foi obtido e o próximo prêmio 
 
 No desafio temático só existem Normal, Craque e Lenda. O bot começa em Lenda e desce um nível a cada partida sem vitória.
 
+Quando o evento pede uma seleção, o bot escolhe o Brasil ou, se ele não estiver na lista, a França.
+
+Quando o evento tem nível fixo (ex.: Legend: Elite Nations, que pede uma seleção), não há como descer: depois de 3 partidas sem vitória na conta, o bot deixa esse evento pendente, segue para os outros e tenta de novo na próxima vez que você ativar.
+
 > Falta um print desta tela.
 
 ### Partidas extras da campanha

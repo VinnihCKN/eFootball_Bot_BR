@@ -1,5 +1,18 @@
 # Histórico de mudanças
 
+## 31/12/2026 — 1.101
+
+- Eventos que pedem uma seleção (ex.: Legend: Elite Nations): o bot escolhe o Brasil. Se ele não estiver na lista, escolhe a França; se nenhuma das duas aparecer, fica com a primeira. Antes ficava sempre com a primeira da lista, a Noruega.
+
+## 31/12/2026 — 1.100
+
+- Desafio temático com nível fixo: depois de 3 partidas sem vitória na conta, o bot deixa o evento pendente e segue para os outros eventos e contas. A conta não recebe o check de "eventos feitos" e tenta de novo na próxima vez que o bot for ativado. Antes ele repetia o desafio sem limite.
+
+## 31/12/2026 — 1.99
+
+- Desafio temático de seleções (Legend: Elite Nations): o bot passa pelas telas "Escolha uma região" e "Escolha uma Categoria" e joga com a primeira seleção da lista. Antes ele voltava e desistia da conta.
+- Nesse evento o nível é fixo (Superastro no desafio 1), então depois de uma derrota o bot repete o desafio no mesmo nível.
+
 ## 29/12/2026 — 1.97
 
 - Pegar habilidades: se o jogador recém-contratado não for o primeiro da lista Jogadores, o bot abre Ação (X, o quadrado no controle do PlayStation) e coloca a lista em ordem de contratação. Se ele ainda não aparecer em primeiro, inverte a ordem com o Y. Antes o bot parava ali, sem treinar ninguém.

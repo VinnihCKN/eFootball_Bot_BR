@@ -187,7 +187,7 @@ partial class Hud {
   UpdateRunButton();stage.Text="Fila de contas";QueueStatus();Log("BONUS tarefas: "+TasksText());
   UpdateBonusLabel();accountTime.Text="Fila em andamento • deixe o jogo em primeiro plano";
   foreach(var p in queue)ShowBonusResult(p,"Na fila");
-  Profile current=null;reports.Clear();
+  Profile current=null;reports.Clear();gaveUpKeys.Clear();ThemeClearLosses();
   int finished=0,confirmed=0;
   string name="";
   int failed=0,skipped=0;

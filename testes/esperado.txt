@@ -46,6 +46,14 @@ eventos/desafio-tematico-normal.png|theme0||
 eventos/nivel-confirmar-cancelar.png|pickCancel||
 eventos/nivel-confirmar-entrar.png|pickEnter||
 eventos/premio-promocao.png|reward+central||popup
+eventos/selecao-brasil.png|teamListXB030d||
+eventos/selecao-categoria.png|teamGroup||
+eventos/selecao-franca.png|teamListBX76d7||
+eventos/selecao-lista-america-do-sul.png|teamListRB00bf||
+eventos/selecao-lista-franca-visivel.png|teamListBR80df||
+eventos/selecao-regiao-america-do-sul.png|teamRegion1||
+eventos/selecao-regiao.png|teamRegion0||
+eventos/selecao-time.png|teamListBBa381||
 eventos/tema-adversario.png|teamFoe||
 eventos/tema-config-auto.png|tcfg2-AF||
 eventos/tema-config-time.png|tcfg1-AF||

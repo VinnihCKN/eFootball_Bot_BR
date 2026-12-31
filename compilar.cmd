@@ -2,9 +2,9 @@
 cd /d "%~dp0"
 set FW=%windir%\Microsoft.NET\Framework64\v4.0.30319
 rem dados\versao.txt: numero da versao e commit/data desta compilacao (aparece na HUD e no celular)
-rem O numero e a quantidade de commits mais 86, para seguir a numeracao das versoes (1.94 no 8o commit).
+rem O numero e a quantidade de commits mais 89, para seguir a numeracao das versoes (1.101 no 12o commit).
 set N=
-for /f %%i in ('git rev-list --count HEAD 2^>nul') do set /a N=%%i+86
+for /f %%i in ('git rev-list --count HEAD 2^>nul') do set /a N=%%i+89
 if not exist dados mkdir dados
 type nul > dados\versao.txt
 if defined N >dados\versao.txt echo %N%

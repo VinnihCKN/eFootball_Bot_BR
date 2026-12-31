@@ -323,7 +323,7 @@ partial class Hud : Form {
     }
   }
   if(target==IntPtr.Zero){Stop("Jogo fechado","Abra o eFootball e tente novamente.");return;}
-  weeklyComplete=false;
+  weeklyComplete=false;if(!bonusBusy)ThemeClearLosses();
   ResetFlow();hits=0;last="";
   mini=false;
   if(miniBox.Checked){

@@ -203,7 +203,7 @@ partial class Hud {
     // Jogo já aberto no meio do evento (partida, resultado, lista…): continua dali.
     if(attached&&EventScreen(flow)){
      if(++inEvent<2)continue;
-     if(weeklyBox.Checked&&EventsDone(profile.Key)==null){
+     if(weeklyBox.Checked&&EventsDone(profile.Key)==null&&!gaveUpKeys.Contains(profile.Key)){
       Log("BONUS "+profile.Name+": jogo já estava no evento ("+flow+"), continuando de onde parou");
       await PlayWeekly(profile,game,h,xbox,token);
      }else Log("BONUS "+profile.Name+": jogo aberto no evento ("+flow+") sem eventos pendentes, reabrindo");
@@ -265,7 +265,7 @@ partial class Hud {
      catch(Exception ex){diaryFailed=true;Log("DIARIO ✗ "+profile.Name+": "+ex.Message);}
      // Marca antes dos eventos: eles podem passar das 23h, e a marca cairia no dia seguinte.
      if(login&&!diaryFailed)MarkDone(profile.Key,openedAt);
-     string eventsAt=weeklyBox.Checked?EventsDone(profile.Key):null;
+     string eventsAt=weeklyBox.Checked?EventsDone(profile.Key)??(gaveUpKeys.Contains(profile.Key)?"desafio temático pendente":null):null;
      campaignOpen=0;
      if(login)await CollectSafely(game,profile,token,eventsAt!=null);   // prêmios, campanha, Primeiro Campo e boxes: só com o login diário
      SetForegroundWindow(h);
@@ -311,7 +311,14 @@ partial class Hud {
   bonusInfo.Text=profile.Name+" • Evento semanal em andamento";
   ShowBonusResult(profile,"Evento semanal");
   var startedAt=DateTime.Now;   // se os eventos virarem no meio, a lista feita é a da semana em que começou
+  themeGaveUp=false;
   await RunEvents(profile,game,h,xbox,token);
+  if(themeGaveUp){   // sem a marca de "feitos": a conta volta a tentar na próxima vez que a fila for ativada
+   gaveUpKeys.Add(profile.Key);
+   report.Events="desafio temático pendente, "+ThemeTries+" partidas sem vitória ("+matches+" partida(s) no total)";
+   Log("EVENTOS "+profile.Name+": lista verificada, desafio temático pendente");
+   QueueStatus();stage.Text="Desafio temático pendente";return;
+  }
   report.Events="concluídos ("+matches+(matches==1?" partida)":" partidas)");
   MarkEventsDone(profile.Key,startedAt);   // lista inteira verificada: check até a próxima virada
   Log("EVENTOS ✓ "+profile.Name+": todos os eventos da semana feitos, novos "+NextEventsText());

@@ -30,6 +30,11 @@ partial class Hud {
  // De volta ao mesmo desafio depois de uma partida: não venceu, desce um nível.
  void ThemeDrop(){
   ThemeAccount();
+  if(themeOver&&themeFixed){   // nível fixo: não há para onde descer, só conta a derrota
+   themeOver=false;themeLosses++;Log("DESAFIO temático sem vitória ("+themeLosses+"/"+ThemeTries+"), nível fixo");
+   if(themeLosses>=ThemeTries)themeLeave=true;
+   return;
+  }
   if(themeOver&&themeRow>0){themeRow--;SaveTheme();Log("NIVEL do desafio temático: sem vitória em "+ThemeNames[themeRow+1]+", agora "+ThemeNames[themeRow]);}
   themeOver=false;
  }
@@ -39,7 +44,19 @@ partial class Hud {
   ThemeAccount();
   themePlaying=false;themeOver=true;ThemeDrop();
  }
- void ThemeReset(){themeRow=2;themeChallenge="";themePlaying=themeOver=false;SaveTheme();}
+ // Evento com nível fixo (ex.: Legend: Elite Nations): a Config. do evento não tem a linha Nível. Depois de
+ // ThemeTries partidas sem vitória na conta, o bot deixa o evento pendente e segue para os outros.
+ const int ThemeTries=3;
+ bool themeFixed,themeLeave,themeGaveUp;int themeLosses;
+ System.Collections.Generic.HashSet<string> gaveUpKeys=new System.Collections.Generic.HashSet<string>();   // contas que desistiram nesta fila
+ void ThemeClearLosses(){themeLosses=0;themeLeave=false;}
+ string ThemeGiveUp(){
+  ThemeClearLosses();themeGaveUp=true;markFocused=true;verified=false;
+  Log("DESAFIO temático pendente: "+ThemeTries+" partidas sem vitória, seguindo para os outros eventos");
+  Notify(Who()+"⏭ Desafio temático pendente: "+ThemeTries+" partidas sem vitória. O bot tenta de novo na próxima vez que você ativar.");
+  return "D";
+ }
+ void ThemeReset(){ThemeClearLosses();themeRow=2;themeChallenge="";themePlaying=themeOver=false;SaveTheme();}
  // tema.txt: conta|nível|data. Assim o nível já rebaixado continua valendo se o bot for reaberto no meio do evento.
  static string ThemeFile{get{return DataFile("tema.txt");}}
  void SaveTheme(){
@@ -51,7 +68,7 @@ partial class Hud {
  void ThemeAccount(){
   string key=playingKey??"";
   if(key==themeKey)return;
-  themeKey=key;themeRow=2;themeChallenge="";themePlaying=themeOver=false;
+  themeKey=key;ThemeClearLosses();themeFixed=false;themeRow=2;themeChallenge="";themePlaying=themeOver=false;
   try{
    if(key==""||!File.Exists(ThemeFile))return;
    var p=File.ReadAllText(ThemeFile).Trim().Split((char)124);int row;DateTime at;
